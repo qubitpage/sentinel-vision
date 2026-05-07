@@ -5,55 +5,82 @@ import {
   Text,
   TouchableOpacity,
   Vibration,
+  ScrollView,
 } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useVisionAnalysis } from "./src/hooks/useVisionAnalysis";
 import { useSpeechToText } from "./src/hooks/useSpeechToText";
+import { useAgent } from "./src/hooks/useAgent";
 import * as tts from "./src/services/tts";
 import { confirmHaptic, alertHaptic } from "./src/services/haptics";
 
-type AppMode = "continuous" | "query" | "paused";
+type AppMode = "navigation" | "assistant" | "paused";
 
 export default function App() {
   const [permission, requestPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView>(null);
-  const [mode, setMode] = useState<AppMode>("continuous");
+  const [mode, setMode] = useState<AppMode>("navigation");
   const lastFrameRef = useRef<string | null>(null);
 
-  const { isAnalyzing, lastDescription, error, analyze, cancel } =
+  const { isAnalyzing, lastDescription, error: visionError, analyze, cancel } =
     useVisionAnalysis();
 
-  // Voice input handler
+  const { isProcessing, currentAction, lastAction, conversationHistory, error: agentError, processCommand } =
+    useAgent();
+
+  const [lastAgentResponse, setLastAgentResponse] = useState("");
+
+  // Voice input handler - routes between navigation and agent
   const handleVoiceResult = useCallback(
-    (text: string) => {
+    async (text: string) => {
       tts.stop();
       confirmHaptic();
 
       const lower = text.toLowerCase();
+
+      // Global commands (work in any mode)
       if (lower.includes("stop") || lower.includes("pause")) {
         setMode("paused");
+        cancel();
         tts.speak("Paused. Say resume to continue.");
         return;
       }
       if (lower.includes("resume") || lower.includes("continue")) {
-        setMode("continuous");
-        tts.speak("Resuming navigation.");
+        setMode("navigation");
+        tts.speak("Resuming navigation mode.");
         return;
       }
-      if (lower.includes("help") || lower.includes("emergency")) {
+      if (lower.includes("help") || lower.includes("emergency") || lower.includes("s.o.s")) {
         alertHaptic("emergency");
-        tts.speak("Emergency alert activated.", "high");
+        Vibration.vibrate([0, 500, 200, 500, 200, 500], false);
+        tts.speak("Emergency alert activated. Vibrating now.", "high");
+        return;
+      }
+      // Switch modes
+      if (lower.includes("navigation mode") || lower.includes("walk mode")) {
+        setMode("navigation");
+        tts.speak("Navigation mode. I'll describe your surroundings.");
+        return;
+      }
+      if (lower.includes("assistant mode") || lower.includes("agent mode") || lower.includes("hey sentinel")) {
+        setMode("assistant");
+        tts.speak("Assistant mode. How can I help?");
         return;
       }
 
-      // Query AI with voice + current frame
-      if (lastFrameRef.current) {
-        analyze(lastFrameRef.current, text);
-      } else {
-        tts.speak("Camera not ready.");
+      // Process through agent (handles both navigation and assistant tasks)
+      const response = await processCommand(
+        text,
+        lastFrameRef.current,
+        (frame, query) => analyze(frame, query)
+      );
+
+      if (response) {
+        setLastAgentResponse(response);
+        tts.speak(response);
       }
     },
-    [analyze]
+    [analyze, cancel, processCommand]
   );
 
   const { isListening, partialText, startListening, stopListening } =
@@ -74,16 +101,22 @@ export default function App() {
   useEffect(() => {
     if (permission?.granted) {
       startListening();
-      tts.speak("Sentinel Vision active. Point your camera ahead.");
+      tts.speak(
+        "Sentinel Vision active. I'm your AI assistant. " +
+        "I can see for you, make calls, send messages, read emails, navigate, and more. " +
+        "Just tell me what you need."
+      );
     }
     return () => stopListening();
   }, [permission?.granted]);
 
-  // Continuous frame capture every 3 seconds
+  // Continuous frame capture (navigation mode = every 3s, assistant = every 8s for context)
   useEffect(() => {
-    if (mode !== "continuous" || !permission?.granted) return;
+    if (mode === "paused" || !permission?.granted) return;
 
-    const captureAndAnalyze = async () => {
+    const interval = mode === "navigation" ? 3000 : 8000;
+
+    const captureFrame = async () => {
       if (!cameraRef.current || isAnalyzing) return;
       try {
         const photo = await cameraRef.current.takePictureAsync({
@@ -93,7 +126,8 @@ export default function App() {
         });
         if (photo?.base64) {
           lastFrameRef.current = photo.base64;
-          if (mode === "continuous" && !isAnalyzing) {
+          // Only auto-analyze in navigation mode
+          if (mode === "navigation" && !isAnalyzing && !isProcessing) {
             analyze(photo.base64);
           }
         }
@@ -102,11 +136,11 @@ export default function App() {
       }
     };
 
-    const interval = setInterval(captureAndAnalyze, 3000);
-    setTimeout(captureAndAnalyze, 1500);
+    const timer = setInterval(captureFrame, interval);
+    setTimeout(captureFrame, 1500);
 
-    return () => clearInterval(interval);
-  }, [mode, permission?.granted, isAnalyzing]);
+    return () => clearInterval(timer);
+  }, [mode, permission?.granted, isAnalyzing, isProcessing]);
 
   // Permission screen
   if (!permission?.granted) {
@@ -125,6 +159,9 @@ export default function App() {
     );
   }
 
+  const displayText = lastAgentResponse || lastDescription;
+  const error = visionError || agentError;
+
   return (
     <View style={styles.container}>
       {/* Camera full screen */}
@@ -135,22 +172,25 @@ export default function App() {
         active={mode !== "paused"}
       />
 
-      {/* Minimal overlay */}
+      {/* Overlay */}
       <View style={styles.overlay}>
-        {/* Status */}
-        <View style={styles.statusBar} accessible accessibilityLabel={`Mode: ${mode}. ${isAnalyzing ? "Analyzing" : "Ready"}`}>
+        {/* Status bar */}
+        <View style={styles.statusBar} accessible accessibilityLabel={`Mode: ${mode}. ${isProcessing ? "Processing" : isAnalyzing ? "Analyzing" : "Ready"}`}>
           <Text style={styles.statusText}>
-            {mode === "continuous" ? "🟢 LIVE" : mode === "paused" ? "⏸ PAUSED" : "🎤 QUERY"}
+            {mode === "navigation" ? "🟢 NAV" : mode === "assistant" ? "🤖 AI" : "⏸ PAUSED"}
           </Text>
-          {isAnalyzing && <Text style={styles.statusText}>⏳</Text>}
+          <Text style={styles.statusMini}>
+            {currentAction ? `⚡${currentAction}` : ""}
+          </Text>
+          {(isAnalyzing || isProcessing) && <Text style={styles.statusText}>⏳</Text>}
           {isListening && <Text style={styles.statusText}>🎙️</Text>}
         </View>
 
-        {/* Last AI response */}
-        {lastDescription ? (
-          <View style={styles.descriptionBox} accessible accessibilityLabel={lastDescription}>
-            <Text style={styles.descriptionText} numberOfLines={3}>
-              {lastDescription}
+        {/* AI response / navigation info */}
+        {displayText ? (
+          <View style={styles.descriptionBox} accessible accessibilityLabel={displayText}>
+            <Text style={styles.descriptionText} numberOfLines={4}>
+              {displayText}
             </Text>
           </View>
         ) : null}
@@ -162,55 +202,93 @@ export default function App() {
           </View>
         ) : null}
 
-        {/* Large touch-target buttons */}
+        {/* Controls */}
         <View style={styles.controls}>
-          <TouchableOpacity
-            style={[styles.bigButton, mode === "paused" && styles.pausedButton]}
-            onPress={() => {
-              if (mode === "paused") {
-                setMode("continuous");
-                tts.speak("Resumed");
+          {/* Row 1: Mode toggle + Describe */}
+          <View style={styles.controlRow}>
+            <TouchableOpacity
+              style={[styles.bigButton, mode === "paused" && styles.pausedButton]}
+              onPress={() => {
+                if (mode === "paused") {
+                  setMode("navigation");
+                  tts.speak("Resumed");
+                  confirmHaptic();
+                } else {
+                  setMode("paused");
+                  cancel();
+                  tts.speak("Paused");
+                }
+              }}
+              accessibilityLabel={mode === "paused" ? "Resume" : "Pause"}
+              accessibilityRole="button"
+            >
+              <Text style={styles.bigButtonText}>
+                {mode === "paused" ? "▶ RESUME" : "⏸ PAUSE"}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.bigButton, styles.assistButton]}
+              onPress={() => {
+                const newMode = mode === "assistant" ? "navigation" : "assistant";
+                setMode(newMode);
+                tts.speak(newMode === "assistant" ? "Assistant mode. Ask me anything." : "Navigation mode.");
                 confirmHaptic();
-              } else {
-                setMode("paused");
-                cancel();
-                tts.speak("Paused");
-              }
-            }}
-            accessibilityLabel={mode === "paused" ? "Resume navigation" : "Pause navigation"}
-            accessibilityRole="button"
-          >
-            <Text style={styles.bigButtonText}>
-              {mode === "paused" ? "▶ RESUME" : "⏸ PAUSE"}
-            </Text>
-          </TouchableOpacity>
+              }}
+              accessibilityLabel={mode === "assistant" ? "Switch to navigation" : "Switch to assistant"}
+              accessibilityRole="button"
+            >
+              <Text style={styles.bigButtonText}>
+                {mode === "assistant" ? "👁 NAV" : "🤖 ASSIST"}
+              </Text>
+            </TouchableOpacity>
+          </View>
 
-          <TouchableOpacity
-            style={[styles.bigButton, styles.describeButton]}
-            onPress={() => {
-              if (lastFrameRef.current) {
-                tts.stop();
-                analyze(lastFrameRef.current, "Describe everything you see in detail.");
-              }
-            }}
-            accessibilityLabel="Describe scene in detail"
-            accessibilityRole="button"
-          >
-            <Text style={styles.bigButtonText}>📷 DESCRIBE</Text>
-          </TouchableOpacity>
+          {/* Row 2: Quick actions */}
+          <View style={styles.controlRow}>
+            <TouchableOpacity
+              style={[styles.bigButton, styles.describeButton]}
+              onPress={() => {
+                if (lastFrameRef.current) {
+                  tts.stop();
+                  analyze(lastFrameRef.current, "Describe everything in detail.");
+                  tts.speak("Looking...");
+                }
+              }}
+              accessibilityLabel="Describe scene"
+              accessibilityRole="button"
+            >
+              <Text style={styles.bigButtonText}>📷 LOOK</Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.bigButton, styles.sosButton]}
-            onPress={() => {
-              alertHaptic("emergency");
-              tts.speak("Emergency alert activated.", "high");
-              Vibration.vibrate([0, 500, 200, 500], false);
-            }}
-            accessibilityLabel="Emergency alert"
-            accessibilityRole="button"
-          >
-            <Text style={styles.bigButtonText}>🆘 SOS</Text>
-          </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.bigButton, styles.readButton]}
+              onPress={() => {
+                if (lastFrameRef.current) {
+                  tts.stop();
+                  analyze(lastFrameRef.current, "Read ALL text visible. Signs, labels, screens. Word for word.");
+                  tts.speak("Reading...");
+                }
+              }}
+              accessibilityLabel="Read text in view"
+              accessibilityRole="button"
+            >
+              <Text style={styles.bigButtonText}>📖 READ</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.bigButton, styles.sosButton]}
+              onPress={() => {
+                alertHaptic("emergency");
+                Vibration.vibrate([0, 500, 200, 500, 200, 500], false);
+                tts.speak("Emergency alert activated.", "high");
+              }}
+              accessibilityLabel="Emergency alert"
+              accessibilityRole="button"
+            >
+              <Text style={styles.bigButtonText}>🆘 SOS</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
 
@@ -242,7 +320,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     padding: 16,
     paddingTop: 60,
-    paddingBottom: 40,
+    paddingBottom: 30,
   },
   statusBar: {
     flexDirection: "row",
@@ -258,17 +336,22 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "bold",
   },
+  statusMini: {
+    color: "#aaa",
+    fontSize: 12,
+  },
   descriptionBox: {
-    backgroundColor: "rgba(0,0,0,0.8)",
+    backgroundColor: "rgba(0,0,0,0.85)",
     borderRadius: 12,
     padding: 16,
     marginHorizontal: 8,
+    maxHeight: 160,
   },
   descriptionText: {
     color: "#fff",
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: "600",
-    lineHeight: 30,
+    lineHeight: 28,
   },
   voiceBox: {
     backgroundColor: "rgba(0,100,200,0.8)",
@@ -282,19 +365,21 @@ const styles = StyleSheet.create({
     fontStyle: "italic",
   },
   controls: {
+    gap: 10,
+  },
+  controlRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    gap: 12,
+    gap: 10,
   },
   bigButton: {
     flex: 1,
     backgroundColor: "rgba(50,50,50,0.9)",
     borderRadius: 16,
-    paddingVertical: 20,
+    paddingVertical: 18,
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 70,
-    minWidth: 70,
+    minHeight: 64,
     borderWidth: 2,
     borderColor: "#444",
   },
@@ -302,9 +387,17 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,150,0,0.9)",
     borderColor: "#0f0",
   },
+  assistButton: {
+    backgroundColor: "rgba(80,0,160,0.9)",
+    borderColor: "#a0f",
+  },
   describeButton: {
     backgroundColor: "rgba(0,80,160,0.9)",
     borderColor: "#08f",
+  },
+  readButton: {
+    backgroundColor: "rgba(0,120,80,0.9)",
+    borderColor: "#0c8",
   },
   sosButton: {
     backgroundColor: "rgba(200,0,0,0.9)",
@@ -312,7 +405,7 @@ const styles = StyleSheet.create({
   },
   bigButtonText: {
     color: "#fff",
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "bold",
     textAlign: "center",
   },

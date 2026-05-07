@@ -17,8 +17,11 @@
       "bundleIdentifier": "com.qubitdev.sentinelvision",
       "infoPlist": {
         "NSCameraUsageDescription": "Sentinel Vision uses the camera to detect obstacles, read text, and describe your surroundings in real-time.",
-        "NSMicrophoneUsageDescription": "Sentinel Vision uses the microphone for voice commands so you can ask questions about your environment.",
-        "NSSpeechRecognitionUsageDescription": "Sentinel Vision uses speech recognition to understand your voice commands."
+        "NSMicrophoneUsageDescription": "Sentinel Vision needs microphone access for voice commands.",
+        "NSSpeechRecognitionUsageDescription": "Sentinel Vision uses speech recognition for voice control.",
+        "NSContactsUsageDescription": "Sentinel Vision needs contacts access to make calls and send messages by name.",
+        "NSLocationWhenInUseUsageDescription": "Sentinel Vision uses your location for navigation and finding nearby places.",
+        "NSLocationAlwaysUsageDescription": "Sentinel Vision uses your location for navigation."
       }
     },
     "android": {
@@ -33,7 +36,17 @@
         "RECORD_AUDIO",
         "VIBRATE",
         "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION"
+        "ACCESS_COARSE_LOCATION",
+        "READ_CONTACTS",
+        "CALL_PHONE",
+        "SEND_SMS",
+        "READ_PHONE_STATE",
+        "INTERNET",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_CONTACTS",
+        "android.permission.CALL_PHONE",
+        "android.permission.SEND_SMS"
       ]
     },
     "plugins": [
@@ -51,7 +64,27 @@
           "microphonePermission": "Sentinel Vision needs microphone access for voice commands.",
           "speechRecognitionPermission": "Sentinel Vision uses speech recognition for voice control."
         }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Sentinel Vision needs contacts access to make calls and send messages by name."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Sentinel Vision uses your location for navigation and finding nearby places.",
+          "locationAlwaysPermission": "Sentinel Vision uses your location for navigation.",
+          "locationWhenInUsePermission": "Sentinel Vision uses your location for navigation and directions."
+        }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "d410c04c-6b79-49a6-a4d3-8c8c17b96bbc"
+      }
+    },
+    "owner": "qubitpage"
   }
 }

@@ -11,9 +11,12 @@
   "dependencies": {
     "expo": "~54.0.33",
     "expo-av": "^16.0.8",
+    "expo-battery": "~10.0.8",
     "expo-camera": "~17.0.10",
+    "expo-contacts": "~15.0.11",
     "expo-dev-client": "^55.0.32",
     "expo-haptics": "^55.0.14",
+    "expo-location": "~19.0.8",
     "expo-sensors": "^55.0.14",
     "expo-speech": "^55.0.13",
     "expo-speech-recognition": "^3.1.3",
