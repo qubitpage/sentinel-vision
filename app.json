@@ -1,0 +1,102 @@
+{
+  "expo": {
+    "name": "Sentinel Vision",
+    "slug": "sentinel-vision",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#000000"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.qubitdev.sentinelvision",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Sentinel Vision uses the camera to detect obstacles, read text, and describe your surroundings in real-time.",
+        "NSMicrophoneUsageDescription": "Sentinel Vision needs microphone access for voice commands.",
+        "NSSpeechRecognitionUsageDescription": "Sentinel Vision uses speech recognition for voice control.",
+        "NSContactsUsageDescription": "Sentinel Vision needs contacts access to make calls and send messages by name.",
+        "NSLocationWhenInUseUsageDescription": "Sentinel Vision uses your location for navigation and finding nearby places.",
+        "NSLocationAlwaysUsageDescription": "Sentinel Vision uses your location for navigation."
+      }
+    },
+    "android": {
+      "package": "com.qubitdev.sentinelvision",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#000000"
+      },
+      "edgeToEdgeEnabled": true,
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO",
+        "VIBRATE",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "READ_CONTACTS",
+        "CALL_PHONE",
+        "SEND_SMS",
+        "READ_PHONE_STATE",
+        "INTERNET",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_CONTACTS",
+        "android.permission.CALL_PHONE",
+        "android.permission.SEND_SMS",
+        "android.permission.WRITE_CONTACTS",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ],
+      "runtimeVersion": {
+        "policy": "appVersion"
+      }
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Sentinel Vision needs camera access to detect obstacles and describe your surroundings.",
+          "microphonePermission": "Sentinel Vision needs microphone access for voice commands.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Sentinel Vision needs microphone access for voice commands.",
+          "speechRecognitionPermission": "Sentinel Vision uses speech recognition for voice control."
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Sentinel Vision needs contacts access to make calls and send messages by name."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Sentinel Vision uses your location for navigation and finding nearby places.",
+          "locationAlwaysPermission": "Sentinel Vision uses your location for navigation.",
+          "locationWhenInUsePermission": "Sentinel Vision uses your location for navigation and directions."
+        }
+      ],
+      "expo-secure-store",
+      "expo-mail-composer",
+      "./plugins/withSentinelAccessibility"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "d410c04c-6b79-49a6-a4d3-8c8c17b96bbc"
+      }
+    },
+    "owner": "qubitpage",
+    "updates": {
+      "url": "https://u.expo.dev/d410c04c-6b79-49a6-a4d3-8c8c17b96bbc"
+    }
+  }
+}

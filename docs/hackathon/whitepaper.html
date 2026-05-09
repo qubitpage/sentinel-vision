@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sentinel Vision Navigator Whitepaper</title>
+  <style>
+    @page { size: A4; margin: 18mm 16mm; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #102033; line-height: 1.5; margin: 0; overflow-wrap: anywhere; }
+    h1, h2, h3 { color: #0f766e; margin: 0 0 10px; }
+    h1 { font-size: 34px; line-height: 1.05; }
+    h2 { font-size: 22px; margin-top: 24px; border-bottom: 2px solid #99f6e4; padding-bottom: 4px; }
+    h3 { font-size: 16px; margin-top: 16px; color: #155e75; }
+    p { margin: 7px 0; }
+    ul { margin: 8px 0 8px 20px; padding: 0; }
+    li { margin: 4px 0; }
+    .cover { min-height: 880px; display: flex; flex-direction: column; justify-content: center; background: linear-gradient(135deg,#031827,#063b3d); color: white; padding: 34px; margin: -18mm -16mm 20mm; }
+    .cover h1 { color: white; font-size: 46px; max-width: 680px; }
+    .cover .subtitle { font-size: 20px; color: #ccfbf1; max-width: 680px; margin-top: 14px; }
+    .cover .meta { margin-top: 40px; color: #a7f3d0; font-size: 14px; max-width: 680px; }
+    .badge { display: inline-block; border: 1px solid #67e8f9; color: #ccfbf1; padding: 6px 10px; border-radius: 5px; margin: 5px 5px 0 0; font-size: 12px; }
+    .callout { background: #ecfeff; border-left: 5px solid #06b6d4; padding: 12px 14px; margin: 12px 0; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; background: #f8fafc; }
+    .metric { font-size: 26px; font-weight: bold; color: #0f766e; }
+    .small { font-size: 12px; color: #475569; }
+    .pagebreak { page-break-before: always; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; table-layout: fixed; }
+    th, td { border: 1px solid #cbd5e1; padding: 7px; vertical-align: top; }
+    th, td { overflow-wrap: anywhere; word-break: break-word; }
+    th { background: #e0f2fe; color: #0f172a; text-align: left; }
+    .footer { margin-top: 24px; font-size: 11px; color: #64748b; border-top: 1px solid #cbd5e1; padding-top: 8px; }
+  </style>
+</head>
+<body>
+  <section class="cover">
+    <div>
+      <div class="badge">AMD Developer Hackathon</div>
+      <div class="badge">Vision and Multimodal AI</div>
+      <div class="badge">AI Agents and Agentic Workflows</div>
+      <h1>Sentinel Vision Navigator</h1>
+      <p class="subtitle">A web and mobile AI assistant that gives camera-based environmental awareness, fluent voice guidance, Android handoffs, and native Accessibility Service control to blind and partially sighted people.</p>
+      <p class="meta">Built with AMD GPU training, Akash-hosted Qwen vision and language models, Expo React Native, web camera APIs, Hugging Face distribution targets, and a SentinelBrain training experiment on AMD Instinct MI300X.</p>
+    </div>
+  </section>
+
+  <h2>Executive Summary</h2>
+  <p>Sentinel Vision Navigator is an assistive AI prototype designed to act as a practical pair of eyes for blind and partially sighted users. It combines live camera analysis, spoken conversation, a 3D-style heads-up display, and an agent layer capable of consent-based handoffs to Android calls, SMS, WhatsApp, email, maps, contacts, location, ride/nearby search workflows, and native Accessibility Service screen actions when the user enables Sentinel Vision Control.</p>
+  <p>The core idea is simple: when a user is alone, they should be able to ask, "What is in front of me?", "Guide me out of this room", "Is someone approaching?", or "Read that sign," and receive short, calm, body-centered guidance. The system does not replace a cane, guide dog, or orientation and mobility training. It augments them with real-time semantic awareness and a voice-first interface.</p>
+
+  <div class="callout">
+    <strong>Hackathon positioning:</strong> Sentinel Vision qualifies best for the AMD Developer Hackathon Vision and Multimodal AI track, while also fitting AI Agents and Agentic Workflows because it coordinates camera perception, speech, phone actions, navigation, connector handoffs, Android Accessibility Service control, and a linked SentinelBrain training experiment through one product roadmap.
+  </div>
+
+  <h2>The Problem</h2>
+  <p>Vision loss affects a very large global population. The World Health Organization has reported that at least 2.2 billion people have near or distance vision impairment, with at least 1 billion cases that could have been prevented or have yet to be addressed. Even when clinical treatment, mobility training, or assistive devices are available, daily navigation still has many difficult moments: unfamiliar rooms, silent obstacles, poorly marked doors, complex sidewalks, people approaching from outside hearing range, text labels, signs, and emergency situations.</p>
+  <p>For blind and partially sighted users, environmental uncertainty can create real practical and emotional cost. A person may be alone in an unfamiliar place, unsure if a door is open, if a chair blocks the way, if a curb is close, if someone is approaching, or if a sign says exit, pharmacy, gate, or danger. Existing tools often solve separate slices: OCR apps read text, maps provide long-range routing, smart glasses are expensive, and general voice assistants do not understand the immediate physical environment.</p>
+
+  <div class="grid">
+    <div class="card"><div class="metric">2.2B+</div><p>People worldwide have near or distance vision impairment, according to WHO reporting.</p></div>
+    <div class="card"><div class="metric">1B+</div><p>Cases are preventable or unaddressed, showing the scale of unmet accessibility need.</p></div>
+    <div class="card"><div class="metric">Real time</div><p>The hardest moments are immediate: stairs, obstacles, doors, curbs, people, vehicles, signs, and room exits.</p></div>
+    <div class="card"><div class="metric">Voice first</div><p>The interface must work without visual menus and must speak short, fluent, actionable guidance.</p></div>
+  </div>
+
+  <h2>The Solution</h2>
+  <p>Sentinel Vision turns a phone camera into a live multimodal agent. The user opens the web app or Android app, grants camera and microphone permissions, then speaks naturally. The system captures frames, sends them to a vision-language model, retrieves blind-mobility guidance rules, and responds with concise English instructions.</p>
+  <p>Instead of GPS-like directions for room-scale movement, Sentinel uses camera-first mobility mode. For requests such as "guide me", "get out", "avoid obstacles", or "which way", it ignores city/GPS context and focuses on what is visible: obstacles, clear path, doors, stairs, walls, signs, people, and vehicles. The response format is conservative: urgent hazard first, then one next physical action.</p>
+
+  <h2>Product Features</h2>
+  <ul>
+    <li>Live camera-based scene understanding for blind and partially sighted navigation.</li>
+    <li>Fluent English voice assistant with short, calm guidance and interruption handling.</li>
+    <li>Vision RAG knowledge base for indoor rooms, outdoor sidewalks, stairs, curbs, object finding, and sign reading.</li>
+    <li>3D-style camera HUD showing detected objects, hazard markers, connector status, scan lines, reticle, and perspective grid.</li>
+    <li>Android connector setup for camera, speech/microphone, contacts, location, email app handoff, WhatsApp handoff, SMS, calls, maps, and native Accessibility settings.</li>
+    <li>Multitasking agent actions: call, SMS, WhatsApp handoff, email compose/read handoff, maps directions, nearby search, ride handoff, battery, time, open apps, read visible text, find objects in camera view, describe scenes, and conversation.</li>
+    <li>Native Android Accessibility Service in the APK: after the user manually enables Sentinel Vision Control, the app can read visible screen text, tap visible controls, scroll, use Back/Home/Recents-style actions, and type into focused fields. It does not secretly access encrypted chats or account APIs.</li>
+    <li>Web mode at amdvision.qubitpage.com with camera, microphone, text fallback, local command handling, and APK download. Browser mode does not control other Android apps.</li>
+    <li>Native Android APK built with Expo/React Native for deeper OS integration and Android-specific handoffs.</li>
+    <li>Apple path through Expo/EAS iOS, TestFlight, and App Store review is planned when Apple Developer credentials and platform-specific accessibility work are available.</li>
+  </ul>
+
+  <h2>System Architecture</h2>
+  <table>
+    <tr><th>Layer</th><th>Implementation</th><th>Purpose</th></tr>
+    <tr><td>Web app</td><td>HTML/CSS/JavaScript, MediaDevices camera, Web Speech APIs, speech synthesis</td><td>Immediate browser demo and cross-device testing over HTTPS.</td></tr>
+    <tr><td>Android app</td><td>Expo SDK 54, React Native, expo-camera, expo-speech, expo-speech-recognition, expo-contacts, expo-location, native Accessibility Service bridge</td><td>Native mobile experience with Android permissions, OS handoffs, and visible-screen accessibility actions after user opt-in.</td></tr>
+    <tr><td>AI inference</td><td>Akash ML API using Qwen/Qwen3.6-35B-A3B with thinking disabled</td><td>Vision-language reasoning, command routing, natural language conversation, email composition.</td></tr>
+    <tr><td>Mobility RAG</td><td>Embedded navigationKnowledge module</td><td>Retrieves relevant guidance rules for indoor movement, outdoor hazards, stairs, curbs, signs, and object finding.</td></tr>
+    <tr><td>Distribution</td><td>nginx + HTTPS project hosting</td><td>Public web demo, APK, and document downloads at amdvision.qubitpage.com.</td></tr>
+    <tr><td>Model assets</td><td>Hugging Face org model page for SentinelBrain-14B-MoE-v0.1</td><td>Proof-of-concept checkpoint, training logs, model artifacts, progress reporting, and future specialized assistant model path.</td></tr>
+    <tr><td>Hackathon compute</td><td>AMD Developer Cloud / AMD Instinct MI300X / ROCm path</td><td>Training experiment environment for large-model realignment, long-context SFT, monitoring, checkpoints, and multimodal roadmap work.</td></tr>
+  </table>
+
+  <h2>Providers and Models Used</h2>
+  <ul>
+    <li><strong>AMD Developer Hackathon stack:</strong> AMD Developer Cloud, AMD Instinct MI300X, ROCm, and the hackathon's AMD/Akash/Hugging Face ecosystem.</li>
+    <li><strong>Akash ML API:</strong> hosted multimodal and language inference endpoint used by the web and Android apps.</li>
+    <li><strong>Qwen/Qwen3.6-35B-A3B:</strong> primary multimodal assistant model for visual understanding, command interpretation, and fluent responses.</li>
+    <li><strong>SentinelBrain-14B-MoE-v0.1:</strong> proof-of-concept training artifact on Hugging Face. It is part of the competition story and future roadmap, not the production vision model currently serving the app.</li>
+    <li><strong>Public distribution site:</strong> HTTPS web demo plus APK/PDF downloads.</li>
+    <li><strong>Expo/EAS:</strong> Android APK generation and Apple build path.</li>
+    <li><strong>Hugging Face:</strong> model hub, event organization, and target Space deployment for the hackathon.</li>
+  </ul>
+
+  <h2>How It Was Built</h2>
+  <ol>
+    <li>Prototype web app with live camera, speech recognition, speech synthesis, and Akash model calls.</li>
+    <li>Deploy the web tester over HTTPS so Android browsers can access camera and microphone permissions.</li>
+    <li>Fix mobile-first interaction issues: touch events, permission timing, duplicate speech transcripts, and no-cache serving.</li>
+    <li>Add camera-first mobility prompt rules so room navigation does not behave like GPS navigation.</li>
+    <li>Build native Expo Android app with camera, speech, contacts, location, phone intents, maps, and connector setup.</li>
+    <li>Add vision RAG guidance, 3D-style HUD, and native Android Accessibility Service support for visible-screen reading, taps, scrolling, and typing after explicit user enablement.</li>
+    <li>Prepare PDFs, APK downloads, Hugging Face Space/model-page publication, and SentinelBrain MI300X training artifacts for hackathon submission.</li>
+  </ol>
+
+  <h2>SentinelBrain Training Experiment</h2>
+  <p>SentinelBrain-14B-MoE-v0.1 is included as a proof-of-concept AMD GPU training experiment for the competition. The public model page documents the specialized assistant roadmap and preserves training artifacts connected to Sentinel Vision, but the shipped app currently uses Akash-hosted Qwen multimodal inference for live camera reasoning.</p>
+  <p>On AMD Developer Cloud, the training work used AMD Instinct MI300X-class hardware with ROCm/PyTorch, BF16 checkpoints, long-context datasets, watchdog monitoring, and recovery-oriented checkpointing. The training architecture explored a 14B+ parameter model with 24 layers, d_model 4096, 32 heads, 4 experts, long sequence lengths up to 6K, sharded binary datasets, batch size 1 with gradient accumulation 16 for stability, and a planned 8,544-step SFT pass over about 45,578 packed sequences.</p>
+  <p>The experiment showed that the AMD platform is stable and practical for multi-day large-model work, but it also showed that the model needs much more training and evaluation. Based on the active 6K plan, one SFT pass needs roughly 45-60 hours on a single MI300X-class GPU, and a genuinely strong production model would likely need a larger continued-training phase, deeper benchmark gates, and multimodal/vision/audio components trained or integrated separately.</p>
+
+  <h2>User Benefits</h2>
+  <ul>
+    <li>Environmental confidence: understand immediate surroundings without needing another person.</li>
+    <li>Obstacle awareness: chairs, stairs, curbs, walls, cables, vehicles, people, and narrow paths can be surfaced verbally.</li>
+    <li>Social awareness: the user can ask if someone is approaching or standing nearby.</li>
+    <li>Text access: signs, labels, screens, door numbers, and instructions can be read aloud.</li>
+    <li>Phone independence: calls, SMS, WhatsApp handoff, email handoff, maps, nearby search, ride handoff, contacts, app launching, and visible-screen Accessibility Service actions become voice-accessible after consent and platform enablement.</li>
+    <li>Lower hardware barrier: works on commodity smartphones and browsers, not only expensive specialized glasses.</li>
+  </ul>
+
+  <h2>Safety and Limitations</h2>
+  <p>Sentinel Vision is an assistive prototype, not a medical device and not a replacement for a cane, guide dog, human assistance, or formal orientation and mobility training. AI vision can be wrong, delayed, or uncertain. The app is designed to be conservative: when unclear, it should tell the user to stop, hold steady, and pan slowly rather than invent a route.</p>
+  <p>Current connectors use Android app handoffs for email and WhatsApp rather than direct account APIs. Direct Gmail/Outlook, calendar, WhatsApp Business, and Apple integrations require OAuth, platform review, or approved APIs in future production releases. Web mode can demonstrate camera, voice, text, and local routing, but it cannot control other Android apps; full screen control requires the Android APK and the user-enabled Sentinel Vision Control Accessibility Service.</p>
+  <p>SentinelBrain-14B-MoE-v0.1 is also not claimed as a finished production model. It is a training experiment and model-progress artifact; production readiness requires more training, benchmark evaluation, safety testing, and modular vision/audio integration.</p>
+
+  <h2>Roadmap</h2>
+  <ul>
+    <li>Hugging Face Space demo under the lablab AMD Developer Hackathon organization.</li>
+    <li>App-specific fine-tuning/evaluation loop using AMD MI300X logs and SentinelBrain model artifacts.</li>
+    <li>Direct account connectors: Gmail/Outlook OAuth, Calendar, WhatsApp Business where approved, emergency contacts, and caregiver dashboard.</li>
+    <li>On-device fallback models for low-connectivity safety prompts.</li>
+    <li>Depth estimation and optical flow for better obstacle distance and motion detection.</li>
+    <li>Apple iOS build through EAS, TestFlight beta, and App Store accessibility review.</li>
+    <li>Field evaluation with blind and low-vision testers, measuring usefulness, false-positive safety warnings, and response latency.</li>
+  </ul>
+
+  <h2>Hackathon Qualification</h2>
+  <table>
+    <tr><th>Track</th><th>Fit</th></tr>
+    <tr><td>Vision and Multimodal AI</td><td>Primary track. The app processes camera frames, voice commands, text, and physical-environment context to produce live guidance.</td></tr>
+    <tr><td>AI Agents and Agentic Workflows</td><td>Strong secondary track. The agent routes tasks across camera analysis, calls, SMS, WhatsApp, email, maps, contacts, and conversation.</td></tr>
+    <tr><td>Fine-Tuning on AMD GPUs</td><td>Implemented as a proof-of-concept training experiment through SentinelBrain-14B-MoE-v0.1, AMD Developer Cloud, ROCm/PyTorch, MI300X logs, checkpoints, and training reports.</td></tr>
+    <tr><td>Hugging Face Special Prize</td><td>Publish the project as a Space under lablab-ai-amd-developer-hackathon and link model progress artifacts.</td></tr>
+    <tr><td>Build in Public</td><td>Whitepaper, pitch deck, model-card logs, web demo, APK download, and technical progress posts satisfy the documentation direction.</td></tr>
+  </table>
+
+  <div class="footer">Sentinel Vision Navigator - AMD Developer Hackathon whitepaper - Updated May 9, 2026.</div>
+</body>
+</html>
