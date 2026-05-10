@@ -1,9 +1,12 @@
 import { Linking, Platform } from "react-native";
 import * as Location from "expo-location";
+import { ensureConnectorConsent } from "./connectorConsent";
+import { getAppSettings } from "./appSettings";
 
-const AKASH_API_URL = "https://api.akashml.com/v1/chat/completions";
-const AKASH_API_KEY = "akml-jMUUspexjNfNhIUvrawSZIkWvtxSadCe";
-const MODEL = "Qwen/Qwen3.6-35B-A3B";
+function llmConfig() {
+  const settings = getAppSettings();
+  return { url: settings.apiUrl, key: settings.apiKey, model: settings.textModel };
+}
 
 export interface NavigationRoute {
   destination: string;
@@ -15,6 +18,8 @@ export interface NavigationRoute {
  * Get current GPS location
  */
 export async function getCurrentLocation(): Promise<{ lat: number; lng: number } | null> {
+  if (!(await ensureConnectorConsent("maps"))) return null;
+
   const { status } = await Location.requestForegroundPermissionsAsync();
   if (status !== "granted") return null;
 
@@ -35,6 +40,9 @@ export async function getCurrentLocation(): Promise<{ lat: number; lng: number }
 export async function navigateTo(params: Record<string, string>): Promise<string> {
   const { destination, mode } = params;
   if (!destination) return "Where would you like to go? Say a place name or address.";
+  if (!(await ensureConnectorConsent("maps"))) {
+    return "I need your consent before I can use maps and location.";
+  }
 
   const travelMode = mode || "walking";
 
@@ -76,14 +84,21 @@ export async function navigateTo(params: Record<string, string>): Promise<string
 export async function planAccessibleTrip(params: Record<string, string>): Promise<string> {
   const { destination, preferences } = params;
   if (!destination) return "Where would you like to go? Tell me the destination.";
+  if (!(await ensureConnectorConsent("maps"))) {
+    return "I need your consent before I can plan trips with location.";
+  }
 
   const currentLoc = await getCurrentLocation();
   const locationInfo = currentLoc
     ? `Current GPS: ${currentLoc.lat.toFixed(4)}, ${currentLoc.lng.toFixed(4)}`
     : "Location unknown";
+  const cfg = llmConfig();
+  if (!cfg.key.trim()) {
+    return `I'll open walking directions to ${destination}. Add a model API key in setup for AI route planning.`;
+  }
 
   const payload = {
-    model: MODEL,
+    model: cfg.model,
     messages: [
       {
         role: "system",
@@ -110,11 +125,11 @@ RULES:
   };
 
   try {
-    const response = await fetch(AKASH_API_URL, {
+    const response = await fetch(cfg.url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${AKASH_API_KEY}`,
+        Authorization: `Bearer ${cfg.key}`,
       },
       body: JSON.stringify(payload),
     });
@@ -137,6 +152,9 @@ RULES:
 export async function findNearby(params: Record<string, string>): Promise<string> {
   const { place } = params;
   if (!place) return "What are you looking for nearby? A pharmacy, restaurant, bus stop?";
+  if (!(await ensureConnectorConsent("maps"))) {
+    return "I need your consent before I can search nearby places with location.";
+  }
 
   const currentLoc = await getCurrentLocation();
 
@@ -167,6 +185,9 @@ export async function findNearby(params: Record<string, string>): Promise<string
  */
 export async function requestRide(params: Record<string, string>): Promise<string> {
   const { destination } = params;
+  if (!(await ensureConnectorConsent("maps"))) {
+    return "I need your consent before I can prepare a ride request with location.";
+  }
 
   const currentLoc = await getCurrentLocation();
   const pickup = currentLoc ? `&pickup[latitude]=${currentLoc.lat}&pickup[longitude]=${currentLoc.lng}` : "";

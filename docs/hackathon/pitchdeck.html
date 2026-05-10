@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sentinel Vision Navigator Pitch Deck</title>
+  <style>
+    @page { size: 16in 9in; margin: 0; }
+    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #e6fffb; background: #020617; overflow-wrap: anywhere; }
+    .slide { width: 16in; height: 9in; box-sizing: border-box; padding: 0.65in 0.82in; page-break-after: always; position: relative; overflow: hidden; background: radial-gradient(circle at 82% 16%, rgba(20,184,166,0.26), transparent 24%), linear-gradient(135deg,#020617,#083344 62%,#064e3b); }
+    .slide.light { background: #f8fafc; color: #0f172a; }
+    .slide.light h1, .slide.light h2 { color: #0f766e; }
+    h1 { font-size: 56px; line-height: 1; margin: 0 0 18px; color: white; max-width: 9.2in; }
+    h2 { font-size: 38px; margin: 0 0 18px; color: #99f6e4; }
+    h3 { font-size: 22px; margin: 14px 0 8px; color: #67e8f9; }
+    p { font-size: 21px; line-height: 1.28; max-width: 9.2in; overflow-wrap: anywhere; }
+    ul { font-size: 21px; line-height: 1.28; margin: 10px 0 0 26px; padding: 0; max-width: 9.2in; overflow-wrap: anywhere; }
+    li { margin: 6px 0; }
+    .subtitle { font-size: 26px; color: #ccfbf1; max-width: 9.2in; }
+    .tag { display: inline-block; padding: 8px 12px; border: 1px solid #67e8f9; color: #ccfbf1; border-radius: 6px; margin-right: 8px; font-size: 17px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .cards3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 18px; }
+    .card { border: 1px solid rgba(103,232,249,0.55); background: rgba(2,6,23,0.46); padding: 20px; border-radius: 10px; min-height: 130px; }
+    .light .card { background: white; border-color: #cbd5e1; color: #0f172a; }
+    .metric { font-size: 48px; font-weight: 900; color: #5eead4; }
+    .light .metric { color: #0f766e; }
+    .small { font-size: 17px; color: #a7f3d0; }
+    .light .small { color: #475569; }
+    .footer { position: absolute; bottom: 0.35in; left: 0.82in; right: 0.82in; font-size: 15px; color: #99f6e4; display: flex; justify-content: space-between; }
+    .light .footer { color: #64748b; }
+    .hud { position: absolute; right: 0.85in; bottom: 0.9in; width: 4.6in; height: 2.7in; border: 2px solid #22d3ee; border-radius: 10px; background: rgba(2,6,23,0.45); }
+    .hud:before { content: ''; position: absolute; left: 12%; right: 12%; bottom: 18%; height: 1px; background: #22d3ee; box-shadow: 0 -34px 0 rgba(34,211,238,0.55), 0 -68px 0 rgba(34,211,238,0.35); transform: perspective(180px) rotateX(58deg); }
+    .reticle { position: absolute; left: 50%; top: 44%; width: 0.85in; height: 0.85in; margin-left: -0.425in; margin-top: -0.425in; border: 2px solid #5eead4; border-radius: 50%; }
+    .marker { position: absolute; padding: 6px 9px; background: rgba(127,29,29,0.82); border: 1px solid #fca5a5; color: white; font-size: 15px; font-weight: bold; border-radius: 4px; }
+    .m1 { left: 0.25in; top: 0.55in; } .m2 { right: 0.22in; top: 1.2in; background: rgba(6,78,59,0.82); border-color: #6ee7b7; } .m3 { left: 1.65in; bottom: 0.32in; }
+  </style>
+</head>
+<body>
+  <section class="slide">
+    <div class="tag">AMD Developer Hackathon</div><div class="tag">Akash + Qwen</div><div class="tag">MI300X Training</div><div class="tag">Hugging Face</div>
+    <h1>Sentinel Vision Navigator</h1>
+    <p class="subtitle">Giving eyes to blind and partially sighted people through live camera understanding, fluent voice guidance, Android handoffs, and opt-in native Accessibility Service control.</p>
+    <div class="hud"><div class="reticle"></div><div class="marker m1">! CHAIR LEFT</div><div class="marker m2">DOOR AHEAD</div><div class="marker m3">SAFE PATH</div></div>
+    <div class="footer"><span>Web + Android + Apple path</span><span>May 2026</span></div>
+  </section>
+
+  <section class="slide light">
+    <h2>The Problem</h2>
+    <div class="grid">
+      <div>
+        <p>Blind and partially sighted people can be alone in unfamiliar spaces without knowing what is directly around them: chairs, stairs, curbs, doors, signs, people approaching, vehicles, or blocked paths.</p>
+        <p>Maps solve long-range routing. OCR solves text. Voice assistants solve questions. The missing layer is immediate physical awareness.</p>
+      </div>
+      <div class="card"><div class="metric">2.2B+</div><p>People globally have near or distance vision impairment.</p><div class="small">WHO reported scale of global vision impairment.</div></div>
+    </div>
+    <div class="footer"><span>Problem</span><span>01</span></div>
+  </section>
+
+  <section class="slide">
+    <h2>Our Solution</h2>
+    <p>Sentinel Vision turns a phone into a voice-first AI mobility assistant. The user points the camera and asks: "guide me", "what is ahead", "is someone approaching", "read that sign", or "call my mother".</p>
+    <ul>
+      <li>Camera-first local guidance for rooms, sidewalks, doors, curbs, and obstacles.</li>
+      <li>Fluent English voice output: short, calm, human, practical.</li>
+      <li>Agent layer for calls, SMS, WhatsApp/email handoffs, maps, contacts, app launch, Accessibility Service screen actions, and conversation.</li>
+    </ul>
+    <div class="footer"><span>Solution</span><span>02</span></div>
+  </section>
+
+  <section class="slide light">
+    <h2>Product Experience</h2>
+    <div class="cards3">
+      <div class="card"><h3>1. Setup</h3><p>Connect camera, microphone/speech, contacts, location, calls, SMS, WhatsApp/email handoffs, maps, and Sentinel Vision Control.</p></div>
+      <div class="card"><h3>2. Ask</h3><p>Speak naturally: "Guide me out of this room" or "Read the sign in front of me".</p></div>
+      <div class="card"><h3>3. Move Safely</h3><p>Receive one physical action at a time: stop, turn, step, pan, reach, or wait.</p></div>
+    </div>
+    <div class="footer"><span>User Flow</span><span>03</span></div>
+  </section>
+
+  <section class="slide">
+    <h2>3D Environment HUD</h2>
+    <p>The Android app includes a Terminator-style camera overlay: reticle, scan line, perspective grid, detected object chips, danger markers, and connector status.</p>
+    <ul>
+      <li>Shows what the AI currently thinks is relevant: door, chair, stairs, person, car, sign, obstacle.</li>
+      <li>Displays mode and connector readiness for camera, speech, contacts, and Android handoffs.</li>
+      <li>Useful for demos, caregivers, partial sight, debugging, and hackathon judging.</li>
+    </ul>
+    <div class="hud"><div class="reticle"></div><div class="marker m1">! STAIRS</div><div class="marker m2">WALL RIGHT</div><div class="marker m3">PATH</div></div>
+    <div class="footer"><span>Visual Layer</span><span>04</span></div>
+  </section>
+
+  <section class="slide light">
+    <h2>AI Architecture</h2>
+    <div class="grid">
+      <div class="card"><h3>Multimodal Vision</h3><p>Akash ML API + Qwen/Qwen3.6-35B-A3B process live camera frames and user questions.</p></div>
+      <div class="card"><h3>Vision RAG</h3><p>Embedded guidance knowledge retrieves indoor, outdoor, stairs/curbs, text-reading, and object-finding rules.</p></div>
+      <div class="card"><h3>Agent Router</h3><p>Routes commands to navigation, calls, SMS, WhatsApp, email, maps, contacts, battery, time, and conversation.</p></div>
+      <div class="card"><h3>OS + Accessibility</h3><p>Android intents open installed apps; Sentinel Vision Control can read/tap/scroll/type visible screens after user opt-in.</p></div>
+    </div>
+    <div class="footer"><span>Architecture</span><span>05</span></div>
+  </section>
+
+  <section class="slide">
+    <h2>Why AMD Hackathon</h2>
+    <ul>
+      <li><strong>Vision and Multimodal AI:</strong> primary fit; camera, voice, text, and physical-environment reasoning.</li>
+      <li><strong>AI Agents:</strong> multitasking phone assistant coordinates perception, conversation, and OS actions.</li>
+      <li><strong>AMD/Akash:</strong> model APIs for the app plus AMD GPU training story for SentinelBrain.</li>
+      <li><strong>Fine-Tuning on AMD GPUs:</strong> SentinelBrain-14B-MoE-v0.1 is a proof-of-concept MI300X/ROCm training artifact.</li>
+      <li><strong>Hugging Face:</strong> Space deployment plus public model progress artifacts.</li>
+    </ul>
+    <div class="footer"><span>Hackathon Fit</span><span>06</span></div>
+  </section>
+
+  <section class="slide light">
+    <h2>Build Stack</h2>
+    <table style="font-size:20px; width:100%; border-collapse:collapse;"><tr><td style="padding:12px;border:1px solid #cbd5e1;">Web</td><td style="padding:12px;border:1px solid #cbd5e1;">HTML, CSS, JS, camera, speech, HTTPS delivery, local command routing</td></tr><tr><td style="padding:12px;border:1px solid #cbd5e1;">Android</td><td style="padding:12px;border:1px solid #cbd5e1;">Expo SDK 54, React Native, EAS APK, Android connectors, native Accessibility Service</td></tr><tr><td style="padding:12px;border:1px solid #cbd5e1;">Apple</td><td style="padding:12px;border:1px solid #cbd5e1;">Planned Expo/EAS iOS path when Apple credentials and platform work are available</td></tr><tr><td style="padding:12px;border:1px solid #cbd5e1;">AI</td><td style="padding:12px;border:1px solid #cbd5e1;">Akash/Qwen live inference, SentinelBrain MI300X training artifact, Hugging Face Space/model pages</td></tr></table>
+    <div class="footer"><span>Stack</span><span>07</span></div>
+  </section>
+
+  <section class="slide">
+    <h2>Benefits</h2>
+    <div class="cards3">
+      <div class="card"><h3>Independence</h3><p>Ask what is ahead without waiting for another person.</p></div>
+      <div class="card"><h3>Safety</h3><p>Detect obstacles, stairs, curbs, vehicles, people, and blocked paths.</p></div>
+      <div class="card"><h3>Access</h3><p>Read signs, labels, screens, and door numbers aloud.</p></div>
+      <div class="card"><h3>Communication</h3><p>Call, text, WhatsApp, and email through consent-based voice handoffs.</p></div>
+      <div class="card"><h3>Low Barrier</h3><p>Runs on browser and Android phones, with Apple path.</p></div>
+      <div class="card"><h3>Extensible</h3><p>Model, RAG, connectors, and on-device fallback roadmap.</p></div>
+    </div>
+    <div class="footer"><span>Impact</span><span>08</span></div>
+  </section>
+
+  <section class="slide light">
+    <h2>SentinelBrain Training Experiment</h2>
+    <div class="grid">
+      <div>
+        <p>SentinelBrain-14B-MoE-v0.1 is a proof-of-concept competition training artifact, not the finished production model used for live camera inference today.</p>
+        <p>The public app currently uses Akash-hosted Qwen for multimodal reasoning while SentinelBrain documents the future specialized assistant path.</p>
+      </div>
+      <div class="card"><h3>AMD MI300X + ROCm</h3><p>14B+ model experiments, BF16 checkpoints, sharded datasets, watchdogs, long-context SFT, and Hugging Face publication.</p></div>
+    </div>
+    <div class="footer"><span>Training Artifact</span><span>09</span></div>
+  </section>
+
+  <section class="slide light">
+    <h2>Roadmap</h2>
+    <ul>
+      <li>Publish and keep current the Hugging Face Space and SentinelBrain model page.</li>
+      <li>Continue SentinelBrain training: roughly 45-60 hours for the planned 8,544-step 6K SFT pass, then deeper benchmark gates.</li>
+      <li>Add Gmail/Outlook OAuth, calendar, emergency contacts, and caregiver dashboard.</li>
+      <li>Add depth/optical-flow and on-device safety fallback.</li>
+      <li>Run blind and low-vision field testing for latency, accuracy, and safety wording.</li>
+      <li>Build iOS through EAS and distribute via TestFlight when Apple credentials are ready.</li>
+    </ul>
+    <div class="footer"><span>Roadmap</span><span>10</span></div>
+  </section>
+
+  <section class="slide">
+    <h2>Ask / Submission</h2>
+    <p>Sentinel Vision Navigator is ready as a public web demo, Android APK, whitepaper, pitch deck, Hugging Face Space target, and SentinelBrain training artifact.</p>
+    <ul>
+      <li>Demo: amdvision.qubitpage.com</li>
+      <li>APK: downloadable from the demo page, including opt-in Sentinel Vision Control Accessibility Service</li>
+      <li>Hugging Face: Space deployment target and SentinelBrain-14B-MoE-v0.1 model/progress page</li>
+      <li>Goal: give blind users practical, voice-first environmental awareness using AMD-powered multimodal AI.</li>
+    </ul>
+    <div class="footer"><span>Sentinel Vision Navigator</span><span>11</span></div>
+  </section>
+</body>
+</html>

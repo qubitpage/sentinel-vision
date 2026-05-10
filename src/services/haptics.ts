@@ -22,15 +22,11 @@ export function alertHaptic(level: AlertLevel, direction: Direction = "center") 
       setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy), 160);
       break;
     case "emergency":
-      // Continuous strong vibration pattern
+      // Explicit SOS only: short confirmation pattern, not continuous vibration.
       if (Platform.OS === "android") {
-        Vibration.vibrate([0, 200, 100, 200, 100, 400], false);
+        Vibration.vibrate([0, 160, 100, 160], false);
       } else {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        setTimeout(
-          () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
-          400
-        );
       }
       break;
   }

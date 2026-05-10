@@ -1,0 +1,20 @@
+[Unit]
+Description=Sentinel Vision hosted Android emulator with noVNC
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=msrusu
+Group=msrusu
+SupplementaryGroups=kvm video
+WorkingDirectory=/home/msrusu
+Environment=HOME=/home/msrusu
+ExecStart=/opt/sentinel-emulator/start.sh
+Restart=always
+RestartSec=10
+KillMode=control-group
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

@@ -15,6 +15,9 @@ expo-env.d.ts
 *.jks
 *.p8
 *.p12
+*.pfx
+*.crt
+*.cer
 *.key
 *.mobileprovision
 
@@ -25,6 +28,8 @@ expo-env.d.ts
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+__pycache__/
+*.pyc
 
 # macOS
 .DS_Store
@@ -35,6 +40,18 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+
+# generated diagnostics/build outputs
+diagnostics/
+diagnostics/agent-pipeline-out/
+diagnostics/route-test-out/
+diagnostics/apk-check/
+*.apk
+*.aab
+*.ipa
+*.mp4
+docs/hackathon/video_render/
+docs/hackathon/*.pdf
 
 # generated native folders
 /ios

@@ -1,7 +1,5 @@
 import { useCallback, useRef, useState } from "react";
 import { analyzeFrame, AkashStreamCallbacks } from "../services/akash";
-import * as tts from "../services/tts";
-import { alertHaptic } from "../services/haptics";
 
 interface NavigationState {
   isAnalyzing: boolean;
@@ -21,7 +19,7 @@ export function useVisionAnalysis() {
   const accumulatedText = useRef("");
 
   const analyze = useCallback(
-    async (frameBase64: string, userQuery?: string) => {
+    async (frameBase64: string, userQuery?: string): Promise<string> => {
       // Cancel previous request if still running
       if (abortRef.current) {
         abortRef.current.abort();
@@ -36,41 +34,8 @@ export function useVisionAnalysis() {
       const callbacks: AkashStreamCallbacks = {
         onToken: (token) => {
           accumulatedText.current += token;
-          // Check for sentence completion to start TTS early
-          const text = accumulatedText.current;
-          const sentences = text.match(/[^.!?]+[.!?]+/g);
-          if (sentences && sentences.length > 0) {
-            const lastSentence = sentences[sentences.length - 1].trim();
-            // Speak completed sentences progressively
-            tts.speakStreaming(text);
-            // Clear accumulated so we don't re-speak
-            const lastIndex = text.lastIndexOf(lastSentence) + lastSentence.length;
-            accumulatedText.current = text.slice(lastIndex);
-          }
         },
         onComplete: (fullText) => {
-          // Speak any remaining text that didn't end with punctuation
-          const remaining = accumulatedText.current.trim();
-          if (remaining.length > 2) {
-            tts.speak(remaining);
-          }
-
-          // Check for danger keywords and haptic alert
-          const lower = fullText.toLowerCase();
-          if (
-            lower.includes("stop") ||
-            lower.includes("danger") ||
-            lower.includes("emergency")
-          ) {
-            alertHaptic("emergency");
-          } else if (
-            lower.includes("careful") ||
-            lower.includes("obstacle") ||
-            lower.includes("stairs")
-          ) {
-            alertHaptic("warning");
-          }
-
           setState((s) => ({
             ...s,
             isAnalyzing: false,
@@ -84,7 +49,8 @@ export function useVisionAnalysis() {
       };
 
       try {
-        await analyzeFrame(frameBase64, userQuery, callbacks, controller.signal);
+        const result = await analyzeFrame(frameBase64, userQuery, callbacks, controller.signal);
+        return result;
       } catch (e: any) {
         if (e.name !== "AbortError") {
           setState((s) => ({
@@ -93,6 +59,7 @@ export function useVisionAnalysis() {
             error: e.message,
           }));
         }
+        return "I could not analyze the camera image. Please hold the phone steady and try again.";
       }
     },
     []
@@ -100,7 +67,6 @@ export function useVisionAnalysis() {
 
   const cancel = useCallback(() => {
     abortRef.current?.abort();
-    tts.stop();
     setState((s) => ({ ...s, isAnalyzing: false }));
   }, []);
 

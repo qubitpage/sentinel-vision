@@ -46,8 +46,14 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_CONTACTS",
         "android.permission.CALL_PHONE",
-        "android.permission.SEND_SMS"
-      ]
+        "android.permission.SEND_SMS",
+        "android.permission.WRITE_CONTACTS",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ],
+      "runtimeVersion": {
+        "policy": "appVersion"
+      }
     },
     "plugins": [
       [
@@ -78,13 +84,19 @@
           "locationAlwaysPermission": "Sentinel Vision uses your location for navigation.",
           "locationWhenInUsePermission": "Sentinel Vision uses your location for navigation and directions."
         }
-      ]
+      ],
+      "expo-secure-store",
+      "expo-mail-composer",
+      "./plugins/withSentinelAccessibility"
     ],
     "extra": {
       "eas": {
         "projectId": "d410c04c-6b79-49a6-a4d3-8c8c17b96bbc"
       }
     },
-    "owner": "qubitpage"
+    "owner": "qubitpage",
+    "updates": {
+      "url": "https://u.expo.dev/d410c04c-6b79-49a6-a4d3-8c8c17b96bbc"
+    }
   }
 }

@@ -7,6 +7,8 @@ export type ActionType =
   | "whatsapp"       // Send WhatsApp message
   | "email_read"     // Read recent emails
   | "email_send"     // Compose and send email
+  | "contacts_list"  // List contacts with consent
+  | "contact_lookup" // Find one contact with consent
   | "describe"       // Detailed scene description
   | "read_text"      // OCR - read text in view
   | "find_object"    // Find specific object in view
@@ -15,6 +17,7 @@ export type ActionType =
   | "weather"        // Weather info
   | "reminder"       // Set a reminder
   | "open_app"       // Open an app
+  | "system_control" // Explain native accessibility requirement for full OS/app control
   | "volume"         // Adjust volume
   | "directions"     // Get walking directions to a place
   | "trip_plan"      // Plan accessible trip

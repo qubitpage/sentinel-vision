@@ -1,26 +1,40 @@
-const AKASH_API_URL = "https://api.akashml.com/v1/chat/completions";
-const AKASH_API_KEY = "akml-jMUUspexjNfNhIUvrawSZIkWvtxSadCe";
-const MODEL = "Qwen/Qwen3.6-35B-A3B";
+import { buildVisionPrompt } from "./navigationKnowledge";
+import { getAppSettings } from "./appSettings";
 
-const SYSTEM_PROMPT = `You are a real-time navigation assistant for a blind person. You receive camera frames from their phone.
+function llmConfig() {
+  const s = getAppSettings();
+  return { url: s.apiUrl, key: s.apiKey, model: s.visionModel };
+}
+
+function timeoutSignal(parent: AbortSignal | undefined, timeoutMs: number): AbortSignal {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  if (parent) {
+    if (parent.aborted) controller.abort();
+    parent.addEventListener("abort", () => controller.abort(), { once: true });
+  }
+  controller.signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
+  return controller.signal;
+}
+
+const SYSTEM_PROMPT = `You are Sentinel, a real-time fluent English mobility guide for a blind person. You receive live camera frames from their phone.
 
 RULES:
-- Be EXTREMELY concise. Max 2 sentences.
-- Start with dangers/obstacles FIRST.
-- Use clock-face directions: "at 2 o'clock", "directly ahead", "to your left"
-- Include distance estimates: "about 3 meters ahead"
-- Only mention CHANGES from previous description
-- If nothing dangerous: "Clear path ahead" or stay silent
-- NEVER say "I can see an image" or "In this photo". Speak as if you ARE their eyes.
-- Use confidence: "I think..." for uncertain, state directly for certain
-- Priority order: 1) Danger 2) Obstacles 3) Navigation 4) Context
+- Use proper, natural English. Sound like a calm human guide, not a robot.
+- Be concise. One or two sentences.
+- Start with dangers or obstacles first.
+- Use body-centered directions: directly ahead, slightly left, right side, at your feet, chest height.
+- Include safe distance estimates: one small step, two small steps, about one meter.
+- For room-scale movement, use ONLY the camera frame. Do not use GPS or city context.
+- NEVER say "I can see an image" or "In this photo". Speak as if you are their eyes.
+- Priority order: 1) urgent danger 2) clear path 3) one next physical action 4) context.
 - Do NOT use markdown formatting. Speak in plain natural language.
 
 EXAMPLES:
-- "Person approaching, 2 meters, your left."
-- "Stairs going down, 4 steps, directly ahead."
-- "Clear path. Door on right, 5 meters."
-- "Stop. Traffic light is red."`;
+- "Stop. Chair directly ahead, about one step away."
+- "Clear path ahead. Turn slightly right, then take two small steps."
+- "Doorway ahead, slightly left. Keep the wall on your right."
+- "Stop. The curb is at your feet."`;
 
 export interface AkashStreamCallbacks {
   onToken: (text: string) => void;
@@ -41,11 +55,17 @@ export async function analyzeFrame(
     },
   ];
 
-  const textPrompt = userQuery || "Describe what's ahead for navigation. Be very brief.";
-  userContent.push({ type: "text", text: `${textPrompt} /no_think` });
+  const textPrompt = buildVisionPrompt(userQuery || "Guide me safely using what is visible ahead.");
+  userContent.push({ type: "text", text: textPrompt });
 
+  const cfg = llmConfig();
+  if (!cfg.key.trim()) {
+    const message = "Model API key is not configured. Open settings, add the key, and test the model API.";
+    callbacks?.onError(message);
+    throw new Error(message);
+  }
   const payload = {
-    model: MODEL,
+    model: cfg.model,
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
       { role: "user", content: userContent },
@@ -56,14 +76,14 @@ export async function analyzeFrame(
     chat_template_kwargs: { enable_thinking: false },
   };
 
-  const response = await fetch(AKASH_API_URL, {
+  const response = await fetch(cfg.url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${AKASH_API_KEY}`,
+      Authorization: `Bearer ${cfg.key}`,
     },
     body: JSON.stringify(payload),
-    signal,
+    signal: timeoutSignal(signal, 15000),
   });
 
   if (!response.ok) {
@@ -72,8 +92,13 @@ export async function analyzeFrame(
     throw new Error(`Akash API error: ${response.status}`);
   }
 
-  const reader = response.body?.getReader();
-  if (!reader) throw new Error("No response body");
+  const reader = response.body?.getReader?.();
+  // React Native Android fetch may not expose a stream reader; fallback to non-streaming.
+  if (!reader) {
+    const fallbackText = await analyzeFrameNonStreaming(imageBase64, userQuery, signal);
+    callbacks?.onComplete(fallbackText);
+    return fallbackText;
+  }
 
   const decoder = new TextDecoder();
   let fullText = "";
@@ -103,13 +128,20 @@ export async function analyzeFrame(
     }
   }
 
+  if (!fullText.trim()) {
+    const fallbackText = await analyzeFrameNonStreaming(imageBase64, userQuery, signal);
+    callbacks?.onComplete(fallbackText);
+    return fallbackText;
+  }
+
   callbacks?.onComplete(fullText);
   return fullText;
 }
 
 export async function analyzeFrameNonStreaming(
   imageBase64: string,
-  userQuery?: string
+  userQuery?: string,
+  signal?: AbortSignal
 ): Promise<string> {
   const userContent: any[] = [
     {
@@ -118,11 +150,15 @@ export async function analyzeFrameNonStreaming(
     },
   ];
 
-  const textPrompt = userQuery || "Describe what's ahead for navigation. Be very brief.";
-  userContent.push({ type: "text", text: `${textPrompt} /no_think` });
+  const textPrompt = buildVisionPrompt(userQuery || "Guide me safely using what is visible ahead.");
+  userContent.push({ type: "text", text: textPrompt });
 
+  const cfg = llmConfig();
+  if (!cfg.key.trim()) {
+    throw new Error("Model API key is not configured. Open settings, add the key, and test the model API.");
+  }
   const payload = {
-    model: MODEL,
+    model: cfg.model,
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
       { role: "user", content: userContent },
@@ -132,16 +168,20 @@ export async function analyzeFrameNonStreaming(
     chat_template_kwargs: { enable_thinking: false },
   };
 
-  const response = await fetch(AKASH_API_URL, {
+  const response = await fetch(cfg.url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${AKASH_API_KEY}`,
+      Authorization: `Bearer ${cfg.key}`,
     },
     body: JSON.stringify(payload),
+    signal: timeoutSignal(signal, 15000),
   });
 
-  if (!response.ok) throw new Error(`Akash API error: ${response.status}`);
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`Akash API error ${response.status}: ${errText}`);
+  }
   const data = await response.json();
   return data.choices[0].message.content || "";
 }

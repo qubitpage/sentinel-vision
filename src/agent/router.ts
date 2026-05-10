@@ -1,8 +1,21 @@
 import { ActionType, AgentAction } from "./types";
+import { getAppSettings } from "../services/appSettings";
+import { fallbackRoute as localFallbackRoute } from "./localRoute";
 
-const AKASH_API_URL = "https://api.akashml.com/v1/chat/completions";
-const AKASH_API_KEY = "akml-jMUUspexjNfNhIUvrawSZIkWvtxSadCe";
-const MODEL = "Qwen/Qwen3.6-35B-A3B";
+function llmConfig() {
+  const s = getAppSettings();
+  return { url: s.apiUrl, key: s.apiKey, model: s.routerModel };
+}
+
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 const ROUTER_SYSTEM_PROMPT = `You are the voice AI assistant for a blind person's phone. You interpret their voice commands and decide what action to take.
 
@@ -13,6 +26,8 @@ Available actions (respond with ONLY a JSON object):
 - whatsapp: Send WhatsApp. Params: {contact: "name", message: "text"}
 - email_read: Read latest emails. Params: {count: "3", filter: "unread/all/from:name"}
 - email_send: Send email. Params: {to: "name or email", subject: "subject", body: "message"}
+- contacts_list: List contacts. Params: {}
+- contact_lookup: Find a contact. Params: {contact: "name"}
 - describe: Detailed scene description. Params: {}
 - read_text: Read text/signs visible to camera. Params: {}
 - find_object: Find something specific. Params: {target: "what to find"}
@@ -20,6 +35,7 @@ Available actions (respond with ONLY a JSON object):
 - battery: Battery level. Params: {}
 - reminder: Set reminder. Params: {text: "reminder", time: "when"}
 - open_app: Open an app. Params: {app: "app name"}
+- system_control: Full cross-app screen automation request. Params: {request: "what user wants controlled"}
 - volume: Change volume. Params: {direction: "up/down/mute"}
 - directions: Walking directions to a place. Params: {destination: "place name or address"}
 - trip_plan: Plan accessible trip (considers blind disability). Params: {destination: "where", preferences: "any special needs"}
@@ -30,22 +46,36 @@ Available actions (respond with ONLY a JSON object):
 RULES:
 - Respond with ONLY valid JSON: {"action": "type", "params": {...}, "confidence": 0.0-1.0, "response": "brief spoken response"}
 - "response" is what you'll say to the user BEFORE executing (e.g., "Calling Mom" or "Reading your emails")
-- If the user says something ambiguous during navigation, default to "navigate"
-- For SMS/WhatsApp/email: if message content is unclear, ask in "response" and use action "conversation"
+- If the user asks to guide them, get out of a room, avoid obstacles, walk forward, find a door, move around inside/outside, or asks "which way", use "navigate". This means camera-first blind mobility, not GPS.
+- If the user asks for a far destination like "navigate to the pharmacy", use "directions".
+- For SMS/WhatsApp/email: preserve the exact contact words the user said; the app will fuzzy-match and confirm. If message content is unclear, leave message/body empty.
+- For email inbox commands such as "read my last email", "what are my emails", or "check inbox", use email_read. Do not pretend inbox content is available.
+- For "reply to that email", "answer that email", or "respond to it", use email_send with empty to/body if the current thread is not known.
 - Parse natural language: "call my mom" → call, "text John I'm running late" → sms, "read my emails" → email_read
 - "what time is it" → time, "how's my battery" → battery, "open spotify" → open_app
+- If the user asks you to tap, click, scroll, type into another app, read another app screen, accept dialogs, manage Android settings deeply, or fully control the phone UI, use "system_control". Do not pretend direct OS automation is available.
+- Use recent context silently to resolve pronouns like "that email" or "her", but never output reasoning or chain-of-thought.
 - NEVER add explanation outside the JSON object`;
 
 export async function routeCommand(
   voiceText: string,
   recentContext?: string
 ): Promise<AgentAction> {
+  const localAction = localFallbackRoute(voiceText);
+  if (localAction.confidence >= 0.78) {
+    return localAction;
+  }
+
   const userMessage = recentContext
     ? `Context: ${recentContext}\n\nUser said: "${voiceText}"`
     : `User said: "${voiceText}"`;
 
+  const cfg = llmConfig();
+  if (!cfg.key.trim()) {
+    return localFallbackRoute(voiceText);
+  }
   const payload = {
-    model: MODEL,
+    model: cfg.model,
     messages: [
       { role: "system", content: ROUTER_SYSTEM_PROMPT },
       { role: "user", content: `${userMessage} /no_think` },
@@ -56,17 +86,17 @@ export async function routeCommand(
   };
 
   try {
-    const response = await fetch(AKASH_API_URL, {
+    const response = await fetchWithTimeout(cfg.url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${AKASH_API_KEY}`,
+        Authorization: `Bearer ${cfg.key}`,
       },
       body: JSON.stringify(payload),
-    });
+    }, 7000);
 
     if (!response.ok) {
-      return fallbackRoute(voiceText);
+      return localFallbackRoute(voiceText);
     }
 
     const data = await response.json();
@@ -74,39 +104,93 @@ export async function routeCommand(
 
     // Parse JSON from response (handle possible markdown wrapping)
     const jsonMatch = content.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) return fallbackRoute(voiceText);
+    if (!jsonMatch) return localFallbackRoute(voiceText);
 
     const parsed = JSON.parse(jsonMatch[0]);
+    const params = parsed.params || {};
+    if (parsed.action === "email_send" && /^(email|mail|send email|send mail|write email|compose email)$/i.test(String(params.to || "").trim())) {
+      params.to = "";
+    }
+    if (parsed.action === "call" && /^(call|phone|ring|dial)$/i.test(String(params.contact || "").trim())) {
+      params.contact = "";
+    }
     return {
       type: parsed.action as ActionType,
-      params: parsed.params || {},
+      params,
       confidence: parsed.confidence || 0.5,
       spokenResponse: parsed.response,
     };
   } catch (e) {
-    return fallbackRoute(voiceText);
+    return localFallbackRoute(voiceText);
   }
 }
 
 // Fast local fallback when API fails - keyword matching
 function fallbackRoute(text: string): AgentAction {
   const lower = text.toLowerCase();
+  const cleaned = text.trim().replace(/\s+/g, " ");
 
-  if (/call|phone|ring|dial/.test(lower)) {
-    const contact = lower.replace(/call|phone|ring|dial/g, "").trim();
-    return { type: "call", params: { contact }, confidence: 0.7 };
+  const parseRecipientMessage = (patterns: RegExp[]) => {
+    for (const pattern of patterns) {
+      const match = cleaned.match(pattern);
+      if (match?.groups) {
+        return {
+          contact: (match.groups.contact || "").trim(),
+          message: (match.groups.message || "").trim(),
+        };
+      }
+    }
+    return { contact: "", message: "" };
+  };
+
+  if (/\b(tap|click|press|scroll|swipe|type into|fill|select|accept|allow|read screen|read this screen|control (my )?phone|control android|control another app|use another app|operate another app|accessibility|screen control)\b/.test(lower)) {
+    return { type: "system_control", params: { request: text }, confidence: 0.88 };
   }
-  if (/text|sms|message to/.test(lower)) {
-    return { type: "sms", params: { contact: "", message: text }, confidence: 0.5 };
+
+  if (/guide|which way|walk|walking|move|room|get out|go out|outside|exit|door|obstacle|avoid|stairs|step|left|right|ahead|forward|back|cross|path|safe|unsafe|chair|table|wall|floor|hallway|corridor|turn/.test(lower)) {
+    return { type: "navigate", params: {}, confidence: 0.9, spokenResponse: "I am checking the camera for a safe next step." };
+  }
+
+  if (/^(call|phone|ring|dial)\b/.test(lower)) {
+    const contact = cleaned.replace(/^(call|phone|ring|dial)\s+/i, "").trim();
+    return { type: "call", params: { contact }, confidence: contact ? 0.9 : 0.82 };
+  }
+  if (/\b(text|sms|message)\b/.test(lower)) {
+    const parsed = parseRecipientMessage([
+      /^(?:send\s+)?(?:a\s+)?(?:text|sms|message)\s+(?:to\s+)?(?<contact>.+?)\s+(?:saying|that|message|text)\s+(?<message>.+)$/i,
+      /^(?:text|sms|message)\s+(?<contact>\S+(?:\s+\S+){0,2})\s+(?<message>.+)$/i,
+    ]);
+    return { type: "sms", params: parsed, confidence: parsed.contact ? 0.86 : 0.8 };
   }
   if (/whatsapp|whats app/.test(lower)) {
-    return { type: "whatsapp", params: { contact: "", message: text }, confidence: 0.5 };
+    const parsed = parseRecipientMessage([
+      /^(?:send\s+)?(?:a\s+)?(?:whatsapp|whats app)\s+(?:to\s+)?(?<contact>.+?)\s+(?:saying|that|message|text)\s+(?<message>.+)$/i,
+      /^(?:whatsapp|whats app)\s+(?<contact>\S+(?:\s+\S+){0,2})\s*(?<message>.*)$/i,
+    ]);
+    return { type: "whatsapp", params: parsed, confidence: parsed.contact ? 0.86 : 0.8 };
   }
-  if (/email|mail|inbox/.test(lower)) {
-    if (/read|check|any new|what/.test(lower)) {
-      return { type: "email_read", params: { count: "5", filter: "unread" }, confidence: 0.7 };
+  if (/(e\s*-?\s*mail|email|gmail|g mail|mail|inbox|messages from email|messages in email)/.test(lower)) {
+    if (/reply|answer|respond/.test(lower)) {
+      return { type: "email_send", params: { to: "", subject: "Re:", body: "" }, confidence: 0.82 };
     }
-    return { type: "email_send", params: { to: "", subject: "", body: text }, confidence: 0.5 };
+    if (/^(email|mail|send email|send mail|write email|compose email)$/.test(lower)) {
+      return { type: "email_send", params: { to: "", subject: "", body: "" }, confidence: 0.82 };
+    }
+    if (/read|check|open|show|look|see|any new|what|last|latest|inbox|emails|mail/.test(lower)) {
+      return { type: "email_read", params: { count: "5", filter: "latest" }, confidence: 0.92 };
+    }
+    const parsed = parseRecipientMessage([
+      /^(?:send\s+)?(?:an\s+)?(?:email|mail)\s+(?:to\s+)?(?<contact>.+?)\s+(?:saying|that|message|body)\s+(?<message>.+)$/i,
+      /^(?:email|mail)\s+(?<contact>\S+(?:\s+\S+){0,3})\s+(?<message>.+)$/i,
+    ]);
+    return { type: "email_send", params: { to: parsed.contact, subject: "Message", body: parsed.message }, confidence: parsed.contact ? 0.84 : 0.62 };
+  }
+  if (/\b(list|show|read)\b.*\bcontacts\b|\bcontacts\b.*\b(list|show|read)\b/.test(lower)) {
+    return { type: "contacts_list", params: {}, confidence: 0.88 };
+  }
+  if (/\b(find|lookup|search)\b.*\bcontact\b|\bcontact\b.*\b(find|lookup|search)\b/.test(lower)) {
+    const contact = cleaned.replace(/\b(find|lookup|search|for|contact|contacts|in|my)\b/gi, "").trim();
+    return { type: "contact_lookup", params: { contact }, confidence: contact ? 0.84 : 0.7 };
   }
   if (/time|what time|clock/.test(lower)) {
     return { type: "time", params: {}, confidence: 0.9 };
@@ -116,13 +200,13 @@ function fallbackRoute(text: string): AgentAction {
   }
   if (/open|launch|start/.test(lower)) {
     const app = lower.replace(/open|launch|start/g, "").trim();
-    return { type: "open_app", params: { app }, confidence: 0.7 };
+    return { type: "open_app", params: { app }, confidence: app ? 0.82 : 0.6 };
   }
-  if (/describe|what do you see|look around|what's around/.test(lower)) {
+  if (/describe|what do you see|look around|what's around|look at this|what is this/.test(lower)) {
     return { type: "describe", params: {}, confidence: 0.8 };
   }
-  if (/read|sign|text|what does it say/.test(lower)) {
-    return { type: "read_text", params: {}, confidence: 0.7 };
+  if (/read|sign|text|what does it say|read this|read something|read that/.test(lower)) {
+    return { type: "read_text", params: {}, confidence: 0.84 };
   }
   if (/volume|louder|quieter|mute/.test(lower)) {
     const direction = /louder|up/.test(lower) ? "up" : /mute/.test(lower) ? "mute" : "down";

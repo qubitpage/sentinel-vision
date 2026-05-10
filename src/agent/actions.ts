@@ -1,19 +1,30 @@
 import { Linking, Platform } from "react-native";
-import * as tts from "../services/tts";
-import { confirmHaptic, alertHaptic } from "../services/haptics";
-import { findContact } from "../services/contacts";
+import * as SMS from "expo-sms";
+import { confirmHaptic } from "../services/haptics";
+import { findContact, getAllContacts } from "../services/contacts";
+import { ensureConnectorConsent } from "../services/connectorConsent";
+
+const looksLikePhoneNumber = (value: string): boolean => /\+?[0-9][0-9\s().-]{2,}/.test(value.trim());
 
 /**
  * Make a phone call
  */
 export async function executeCall(params: Record<string, string>): Promise<string> {
-  const { contact } = params;
+  const { contact, displayName, resolvedPhone } = params;
   if (!contact) return "Who should I call? Say a name or number.";
 
-  // Try to find contact by name
-  const resolved = await findContact(contact);
-  const number = resolved?.phoneNumber || contact;
-  const name = resolved?.name || contact;
+  if (!(await ensureConnectorConsent("calls"))) {
+    return "I need your consent before I can use calling.";
+  }
+
+  const shouldResolveContact = !resolvedPhone && !looksLikePhoneNumber(contact);
+  if (shouldResolveContact && !(await ensureConnectorConsent("contacts"))) {
+    return "I need contacts consent to call someone by name. You can also say the number.";
+  }
+
+  const resolved = shouldResolveContact ? await findContact(contact) : null;
+  const number = resolvedPhone || resolved?.phoneNumber || contact;
+  const name = displayName || resolved?.name || contact;
 
   if (!number || number.length < 3) {
     return `I couldn't find a number for ${contact}. Can you say the name again or give me the number?`;
@@ -34,55 +45,85 @@ export async function executeCall(params: Record<string, string>): Promise<strin
  * Send SMS
  */
 export async function executeSMS(params: Record<string, string>): Promise<string> {
-  const { contact, message } = params;
+  const { contact, message, displayName, resolvedPhone } = params;
   if (!contact) return "Who should I text? Say a name or number.";
   if (!message) return `What message should I send to ${contact}?`;
 
-  const resolved = await findContact(contact);
-  const number = resolved?.phoneNumber || contact;
-  const name = resolved?.name || contact;
-
-  if (!number || number.length < 3) {
-    return `I couldn't find ${contact} in your contacts. Can you say the number?`;
+  if (!(await ensureConnectorConsent("sms"))) {
+    return "I need your consent before I can prepare SMS messages.";
   }
 
-  confirmHaptic();
+  const shouldResolveContact = !resolvedPhone && !looksLikePhoneNumber(contact);
+  if (shouldResolveContact && !(await ensureConnectorConsent("contacts"))) {
+    return "I need contacts consent to text someone by name. You can also say the number.";
+  }
+
+  const resolved = shouldResolveContact ? await findContact(contact) : null;
+  const number = resolvedPhone || resolved?.phoneNumber || contact;
+  const name = displayName || resolved?.name || contact;
+
+  if (!number || number.length < 3) {
+    return `I couldn't find a phone number for ${contact}. Say the contact name again, or say the number digit by digit.`;
+  }
+
+  const isAvailable = await SMS.isAvailableAsync();
+  if (isAvailable) {
+    confirmHaptic();
+    await SMS.sendSMSAsync([number], message);
+    return `Prepared SMS to ${name}. Review it and press send.`;
+  }
+
   const url = Platform.select({
     android: `sms:${number}?body=${encodeURIComponent(message)}`,
     ios: `sms:${number}&body=${encodeURIComponent(message)}`,
     default: `sms:${number}?body=${encodeURIComponent(message)}`,
   })!;
-
-  const canOpen = await Linking.canOpenURL(url);
-  if (canOpen) {
-    await Linking.openURL(url);
-    return `Opening message to ${name}: "${message}"`;
-  }
-  return `Unable to send SMS on this device.`;
+  await Linking.openURL(url);
+  return `Prepared SMS to ${name}. Review it and press send.`;
 }
 
 /**
  * Send WhatsApp message
  */
 export async function executeWhatsApp(params: Record<string, string>): Promise<string> {
-  const { contact, message } = params;
-  if (!contact) return "Who should I WhatsApp?";
+  const { contact, message, displayName, resolvedPhone } = params;
+  if (!(await ensureConnectorConsent("whatsapp"))) {
+    return "I need your consent before I can prepare WhatsApp messages.";
+  }
 
-  const resolved = await findContact(contact);
+  if (!contact) {
+    try {
+      await Linking.openURL(`whatsapp://send?text=${encodeURIComponent(message || "")}`);
+      confirmHaptic();
+      return "Opening WhatsApp. Choose the contact and confirm the message.";
+    } catch {
+      return "WhatsApp is not installed on this device.";
+    }
+  }
+
+  const shouldResolveContact = !resolvedPhone && !looksLikePhoneNumber(contact);
+  if (shouldResolveContact && !(await ensureConnectorConsent("contacts"))) {
+    return "I need contacts consent to send WhatsApp to someone by name. You can also say the number.";
+  }
+
+  const resolved = shouldResolveContact ? await findContact(contact) : null;
   // WhatsApp needs international format without +
-  let number = resolved?.phoneNumber || contact;
+  const name = displayName || resolved?.name || contact;
+  let number = resolvedPhone || resolved?.phoneNumber || contact;
   number = number.replace(/[^0-9]/g, "");
 
   const text = message || "";
-  const url = `whatsapp://send?phone=${number}&text=${encodeURIComponent(text)}`;
+  const url = number.length >= 6
+    ? `whatsapp://send?phone=${number}&text=${encodeURIComponent(text)}`
+    : `whatsapp://send?text=${encodeURIComponent(text)}`;
 
   const canOpen = await Linking.canOpenURL(url);
   if (canOpen) {
     confirmHaptic();
     await Linking.openURL(url);
     return message
-      ? `Sending WhatsApp to ${resolved?.name || contact}: "${message}"`
-      : `Opening WhatsApp chat with ${resolved?.name || contact}.`;
+      ? `Opening WhatsApp for ${name}. Confirm send there.`
+      : `Opening WhatsApp chat with ${name}.`;
   }
   return "WhatsApp is not installed on this device.";
 }
@@ -94,63 +135,74 @@ export async function executeOpenApp(params: Record<string, string>): Promise<st
   const { app } = params;
   if (!app) return "Which app should I open?";
 
-  // Common app package names / URL schemes
-  const appMap: Record<string, { android: string; ios: string; label: string }> = {
-    spotify: { android: "com.spotify.music", ios: "spotify://", label: "Spotify" },
-    youtube: { android: "com.google.android.youtube", ios: "youtube://", label: "YouTube" },
-    maps: { android: "com.google.android.apps.maps", ios: "maps://", label: "Maps" },
-    chrome: { android: "com.android.chrome", ios: "googlechrome://", label: "Chrome" },
-    whatsapp: { android: "com.whatsapp", ios: "whatsapp://", label: "WhatsApp" },
-    instagram: { android: "com.instagram.android", ios: "instagram://", label: "Instagram" },
-    facebook: { android: "com.facebook.katana", ios: "fb://", label: "Facebook" },
-    telegram: { android: "org.telegram.messenger", ios: "tg://", label: "Telegram" },
-    camera: { android: "com.android.camera", ios: "camera://", label: "Camera" },
-    settings: { android: "com.android.settings", ios: "app-settings://", label: "Settings" },
-    clock: { android: "com.google.android.deskclock", ios: "clock-alarm://", label: "Clock" },
-    calculator: { android: "com.google.android.calculator", ios: "calc://", label: "Calculator" },
-    calendar: { android: "com.google.android.calendar", ios: "calshow://", label: "Calendar" },
-    gmail: { android: "com.google.android.gm", ios: "googlegmail://", label: "Gmail" },
-    music: { android: "com.google.android.music", ios: "music://", label: "Music" },
+  if (!(await ensureConnectorConsent("system"))) {
+    return "I need your consent before I can open other apps or system screens.";
+  }
+
+  const appMap: Record<string, { urls: string[]; label: string }> = {
+    spotify: { urls: ["spotify://", "https://open.spotify.com/"], label: "Spotify" },
+    youtube: { urls: ["vnd.youtube://", "https://www.youtube.com/"], label: "YouTube" },
+    maps: { urls: ["geo:0,0?q=nearby", "https://maps.google.com/"], label: "Maps" },
+    chrome: { urls: ["googlechrome://", "https://www.google.com/"], label: "Chrome" },
+    whatsapp: { urls: ["whatsapp://send?text=", "https://wa.me/?text="], label: "WhatsApp" },
+    instagram: { urls: ["instagram://app", "https://www.instagram.com/"], label: "Instagram" },
+    facebook: { urls: ["fb://", "https://www.facebook.com/"], label: "Facebook" },
+    telegram: { urls: ["tg://", "https://t.me/"], label: "Telegram" },
+    camera: { urls: ["camera://"], label: "Camera" },
+    settings: { urls: ["app-settings:"], label: "Settings" },
+    clock: { urls: ["clock-alarm://"], label: "Clock" },
+    calculator: { urls: ["calculator://"], label: "Calculator" },
+    calendar: { urls: ["content://com.android.calendar/time/", "https://calendar.google.com/"], label: "Calendar" },
+    gmail: { urls: ["googlegmail://co", "mailto:"], label: "Gmail" },
+    email: { urls: ["mailto:"], label: "Email" },
+    sms: { urls: ["sms:"], label: "Messages" },
+    phone: { urls: ["tel:"], label: "Phone" },
+    calls: { urls: ["tel:"], label: "Phone" },
+    music: { urls: ["music://", "https://music.youtube.com/"], label: "Music" },
   };
 
   const lower = app.toLowerCase().trim();
   const found = appMap[lower];
 
   if (found) {
-    const url = Platform.OS === "android"
-      ? `intent://#Intent;package=${found.android};end`
-      : found.ios;
-
-    // On Android, try the package intent
-    if (Platform.OS === "android") {
-      // Use a simpler approach - launch via package
-      const launchUrl = `market://launch?id=${found.android}`;
+    for (const url of found.urls) {
       try {
-        await Linking.openURL(launchUrl);
+        await Linking.openURL(url);
         confirmHaptic();
         return `Opening ${found.label}.`;
-      } catch {
-        // Try direct intent
-        try {
-          await Linking.sendIntent("android.intent.action.MAIN", [
-            { key: "package", value: found.android },
-          ]);
-          return `Opening ${found.label}.`;
-        } catch {
-          return `Couldn't open ${found.label}. It may not be installed.`;
-        }
-      }
-    } else {
-      const canOpen = await Linking.canOpenURL(found.ios);
-      if (canOpen) {
-        await Linking.openURL(found.ios);
-        confirmHaptic();
-        return `Opening ${found.label}.`;
-      }
+      } catch {}
     }
+    return `Couldn't open ${found.label}. It may not be installed.`;
   }
 
   return `I don't know how to open "${app}". Try saying the exact app name.`;
+}
+
+export async function executeListContacts(): Promise<string> {
+  if (!(await ensureConnectorConsent("contacts"))) {
+    return "I need contacts consent before I can read your contact list.";
+  }
+
+  const contacts = await getAllContacts();
+  if (contacts.length === 0) return "I couldn't find readable contacts on this device.";
+
+  const names = contacts.slice(0, 8).map((contact) => contact.name).join(", ");
+  const more = contacts.length > 8 ? `, and ${contacts.length - 8} more` : "";
+  return `I found ${contacts.length} contacts. First contacts: ${names}${more}.`;
+}
+
+export async function executeFindContact(params: Record<string, string>): Promise<string> {
+  const { contact } = params;
+  if (!contact) return "Which contact should I find?";
+  if (!(await ensureConnectorConsent("contacts"))) {
+    return "I need contacts consent before I can look up a contact.";
+  }
+
+  const resolved = await findContact(contact);
+  if (!resolved) return `I couldn't find ${contact} in your contacts.`;
+  const phone = resolved.phoneNumber ? `Phone: ${resolved.phoneNumber}.` : "No phone number found.";
+  const email = resolved.email ? ` Email: ${resolved.email}.` : "";
+  return `${resolved.name}. ${phone}${email}`;
 }
 
 /**
