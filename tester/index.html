@@ -25,8 +25,8 @@
     .dot.red { background: var(--danger); }
     @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
 
-    #content { flex: 1; display: flex; overflow: hidden; min-height: 0; }
-    #video-col { width: 40%; position: relative; background: #000; flex-shrink: 0; }
+    #content { flex: 1; display: grid; grid-template-columns: minmax(240px, 34%) minmax(260px, 320px) minmax(320px, 1fr); overflow: hidden; min-height: 0; }
+    #video-col { position: relative; background: #000; min-width: 0; }
     #camera { width: 100%; height: 100%; object-fit: cover; display: block; }
     #cam-status { position: absolute; bottom: 8px; left: 8px; font-size: 10px; color: var(--muted); background: rgba(0,0,0,0.7); padding: 3px 8px; border-radius: 4px; }
 
@@ -55,9 +55,51 @@
     .tb-d { background: #374151; }
     .tb-r { background: var(--danger); }
 
+    #phone-col { background: #06080d; border-left: 1px solid var(--border); border-right: 1px solid var(--border); display: flex; align-items: center; justify-content: center; padding: 12px; min-width: 0; overflow: hidden; }
+    #real-emulator { width: min(100%, 430px); height: min(100%, 930px); min-height: 620px; background: #020617; border: 8px solid #1f2937; border-radius: 30px; overflow: hidden; box-shadow: 0 20px 45px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.05); position: relative; }
+    #real-emulator iframe { width: 100%; height: 100%; border: 0; background: #020617; display: block; }
+    .emulator-label { position: absolute; left: 10px; right: 10px; top: 10px; z-index: 3; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; }
+    .emulator-label span { color: #bbf7d0; background: rgba(2,6,23,0.78); border: 1px solid rgba(16,185,129,0.45); border-radius: 999px; padding: 5px 8px; font-size: 10px; font-weight: 800; }
+    #phone { width: min(100%, 292px); aspect-ratio: 9 / 19.4; background: #05070a; border: 8px solid #1f2937; border-radius: 30px; box-shadow: 0 20px 45px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.05); overflow: hidden; position: relative; display: flex; flex-direction: column; }
+    #phone::before { content: ''; position: absolute; top: 6px; left: 50%; width: 74px; height: 16px; transform: translateX(-50%); border-radius: 0 0 12px 12px; background: #02030a; z-index: 5; }
+    .phone-status { height: 30px; padding: 6px 12px 0; display: flex; align-items: center; justify-content: space-between; color: #e5e7eb; font-size: 10px; font-weight: 700; letter-spacing: 0; background: #0c111c; flex-shrink: 0; }
+    .phone-status .icons { display: flex; gap: 5px; align-items: center; color: #a7f3d0; }
+    .phone-appbar { height: 42px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; background: #0f172a; border-bottom: 1px solid #1f2937; flex-shrink: 0; }
+    .phone-appbar strong { font-size: 12px; color: #f8fafc; }
+    .phone-pill { font-size: 9px; color: #bbf7d0; background: rgba(16,185,129,0.18); border: 1px solid rgba(16,185,129,0.45); padding: 3px 6px; border-radius: 999px; }
+    #phoneScreen { flex: 1; min-height: 0; overflow: auto; background: linear-gradient(180deg, #111827 0%, #07111d 100%); }
+    .phone-view { display: none; min-height: 100%; padding: 10px; }
+    .phone-view.active { display: block; }
+    .phone-camera { position: relative; height: 45%; min-height: 150px; border-radius: 14px; overflow: hidden; background: #020617; border: 1px solid #1f2937; }
+    #phoneCamera { width: 100%; height: 100%; object-fit: cover; display: none; }
+    .phone-camera.live #phoneCamera { display: block; }
+    .sim-scene { position: absolute; inset: 0; background: linear-gradient(#233047 0 34%, #172033 34% 44%, #31363d 44%); overflow: hidden; }
+    .sim-scene .road { position: absolute; left: 22%; right: 22%; bottom: -5%; height: 65%; background: linear-gradient(90deg, #20242b, #3b414a, #20242b); clip-path: polygon(31% 0, 69% 0, 100% 100%, 0 100%); }
+    .sim-scene .line { position: absolute; left: 49%; bottom: 3%; width: 3px; height: 56%; background: repeating-linear-gradient(to bottom, #facc15 0 18px, transparent 18px 32px); transform: perspective(80px) rotateX(24deg); }
+    .sim-scene .curb { position: absolute; left: 8%; bottom: 24%; width: 26%; height: 8px; background: #e5e7eb; transform: rotate(-8deg); }
+    .sim-scene .chair { position: absolute; right: 17%; bottom: 23%; width: 38px; height: 42px; border: 4px solid #f97316; border-top-width: 8px; border-radius: 6px; }
+    .sim-scene .sign { position: absolute; left: 13%; top: 25%; width: 45px; height: 26px; background: #0ea5e9; color: white; font-size: 8px; font-weight: 800; display: flex; align-items: center; justify-content: center; border-radius: 4px; box-shadow: 0 0 0 3px rgba(255,255,255,0.25); }
+    .camera-hud { position: absolute; inset: 0; background: linear-gradient(transparent 50%, rgba(16,185,129,0.12) 50%); background-size: 100% 18px; pointer-events: none; }
+    .hazard-chip { position: absolute; bottom: 10px; left: 10px; right: 10px; color: #fef3c7; background: rgba(120,53,15,0.82); border: 1px solid rgba(251,191,36,0.6); border-radius: 9px; padding: 7px; font-size: 10px; line-height: 1.35; }
+    .phone-card { background: rgba(15,23,42,0.92); border: 1px solid #243244; border-radius: 10px; padding: 9px; margin-top: 8px; color: #e5e7eb; }
+    .phone-card h4 { font-size: 11px; margin-bottom: 5px; color: #93c5fd; }
+    .phone-card p, .phone-row { font-size: 10px; line-height: 1.45; color: #cbd5e1; }
+    .phone-row { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid rgba(148,163,184,0.16); padding-top: 7px; margin-top: 7px; }
+    .phone-row:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+    .phone-row b { color: #f8fafc; }
+    .phone-tabs { height: 48px; display: grid; grid-template-columns: repeat(5, 1fr); background: #0b1220; border-top: 1px solid #1f2937; flex-shrink: 0; }
+    .phone-tab { border: 0; background: transparent; color: #94a3b8; font-size: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; appearance: none; -webkit-appearance: none; }
+    .phone-tab span { font-size: 8px; font-weight: 700; }
+    .phone-tab.active { color: #34d399; }
+    .phone-action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 9px; }
+    .phone-action { border: 1px solid #24445b; background: #0f2a3f; color: #e0f2fe; border-radius: 9px; padding: 8px 7px; font-size: 10px; font-weight: 700; cursor: pointer; appearance: none; -webkit-appearance: none; }
+
     @media (max-width: 768px) {
-      #content { flex-direction: column; }
-      #video-col { width: 100%; height: 25vh; flex-shrink: 0; }
+      #content { display: flex; flex-direction: column; overflow: auto; }
+      #video-col { width: 100%; height: 24vh; flex-shrink: 0; }
+      #phone-col { height: 48vh; border-left: 0; border-right: 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+      #real-emulator { height: 100%; width: min(92vw, 430px); min-height: 0; }
+      #phone { height: 100%; width: auto; max-width: 92vw; }
       #chat-col { flex: 1; }
       .bubble { font-size: 14px; max-width: 92%; }
       #txt { font-size: 16px; }
@@ -115,6 +157,48 @@
       <video id="camera" autoplay playsinline muted></video>
       <div id="cam-status">cam off</div>
     </div>
+    <div id="phone-col" aria-label="Real Android emulator">
+      <div id="real-emulator">
+        <div class="emulator-label"><span>REAL ANDROID AVD</span><span>LIVE noVNC</span></div>
+        <iframe id="androidEmulatorFrame" title="Real Android emulator" src="/emulator/vnc.html?autoconnect=true&resize=scale&path=emulator/websockify" allow="fullscreen; clipboard-read; clipboard-write"></iframe>
+      </div>
+      <div id="phone" style="display:none">
+        <div class="phone-status"><span id="phoneTime">09:41</span><span class="icons">5G Wi-Fi <span id="phoneBattery">72%</span></span></div>
+        <div class="phone-appbar"><strong id="phoneTitle">Sentinel Vision</strong><span class="phone-pill" id="phoneMode">SIMULATOR</span></div>
+        <div id="phoneScreen">
+          <section class="phone-view active" data-view="home">
+            <div class="phone-camera" id="phoneCameraFrame">
+              <video id="phoneCamera" autoplay playsinline muted></video>
+              <div class="sim-scene"><div class="road"></div><div class="line"></div><div class="curb"></div><div class="chair"></div><div class="sign">EXIT</div></div>
+              <div class="camera-hud"></div>
+              <div class="hazard-chip" id="phoneHazard">Sim camera: chair ahead right, curb left, exit sign ahead.</div>
+            </div>
+            <div class="phone-card">
+              <h4>Sentinel assistant</h4>
+              <p id="phoneAssistantState">Listening for voice, text, camera, and simulated Android data.</p>
+              <div class="phone-action-grid">
+                <button class="phone-action" data-say="guide me">Guide me</button>
+                <button class="phone-action" data-say="read my emails">Read email</button>
+                <button class="phone-action" data-say="show notifications">Notifications</button>
+                <button class="phone-action" data-say="navigate to pharmacy">Navigate</button>
+              </div>
+            </div>
+            <div class="phone-card" id="phoneSnapshot"></div>
+          </section>
+          <section class="phone-view" data-view="inbox"><div class="phone-card" id="phoneInbox"></div></section>
+          <section class="phone-view" data-view="map"><div class="phone-card" id="phoneMap"></div></section>
+          <section class="phone-view" data-view="contacts"><div class="phone-card" id="phoneContacts"></div></section>
+          <section class="phone-view" data-view="apps"><div class="phone-card" id="phoneApps"></div></section>
+        </div>
+        <div class="phone-tabs">
+          <button class="phone-tab active" data-view="home">&#128247;<span>Vision</span></button>
+          <button class="phone-tab" data-view="inbox">&#9993;<span>Inbox</span></button>
+          <button class="phone-tab" data-view="map">&#128205;<span>Maps</span></button>
+          <button class="phone-tab" data-view="contacts">&#128100;<span>People</span></button>
+          <button class="phone-tab" data-view="apps">&#9638;<span>Apps</span></button>
+        </div>
+      </div>
+    </div>
     <div id="chat-col">
       <div id="messages"></div>
       <div id="input-row">
@@ -140,8 +224,8 @@ var API = 'https://api.akashml.com/v1/chat/completions';
 var KEY = new URLSearchParams(location.search).get('akash_key') || localStorage.getItem('sentinel_akash_key') || '';
 if (KEY) { try { localStorage.setItem('sentinel_akash_key', KEY); } catch(e) {} }
 var MDL = 'Qwen/Qwen3.6-35B-A3B';
-var APP_BUILD = 'web-accessibility-control-2026-05-09';
-var WEB_CONTROL_NOTE = 'In the web version I can use camera, microphone, voice, and demo phone data. Full Android screen control needs the APK: install it, open setup, enable Sentinel Vision Control in Android Accessibility settings, then say the command again.';
+var APP_BUILD = 'web-android-phone-simulator-2026-05-10';
+var WEB_CONTROL_NOTE = 'In this web Android phone simulator I can use camera, microphone, voice, and simulated phone data. Real Android screen control still needs the APK: install it, open setup, enable Sentinel Vision Control in Android Accessibility settings, then say the command again.';
 
 var D = {
   contacts: [
@@ -185,6 +269,7 @@ var lastInputAt = 0;
 var preferredEnglishVoice = null;
 
 var cam = document.getElementById('camera');
+var phoneCam = document.getElementById('phoneCamera');
 var cv = document.getElementById('cv');
 var cx = cv.getContext('2d');
 var msgs = document.getElementById('messages');
@@ -200,8 +285,57 @@ function addMsg(cls, text, tag) {
   else d.textContent = text;
   msgs.appendChild(d);
   msgs.scrollTop = msgs.scrollHeight;
+  updatePhoneAssistant(text, tag || cls);
 }
 function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function html(s) { return esc(String(s || '')); }
+
+function setPhoneView(view) {
+  Array.prototype.forEach.call(document.querySelectorAll('.phone-view'), function(el) {
+    el.classList.toggle('active', el.getAttribute('data-view') === view);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.phone-tab'), function(el) {
+    el.classList.toggle('active', el.getAttribute('data-view') === view);
+  });
+  var names = { home: 'Sentinel Vision', inbox: 'Demo Inbox', map: 'Demo Maps', contacts: 'Demo Contacts', apps: 'Android Apps' };
+  gel('phoneTitle').textContent = names[view] || 'Sentinel Vision';
+  renderPhone();
+}
+
+function updatePhoneAssistant(text, tag) {
+  var el = gel('phoneAssistantState');
+  if (!el || !text) return;
+  var label = tag && tag !== 'ai' && tag !== 'me' ? '[' + tag + '] ' : '';
+  el.textContent = label + text;
+}
+
+function renderPhone() {
+  var now = new Date();
+  gel('phoneTime').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  gel('phoneBattery').textContent = D.bat + '%';
+  gel('phoneMode').textContent = mode.toUpperCase();
+  gel('phoneSnapshot').innerHTML = '<h4>Phone context</h4>' +
+    '<div class="phone-row"><b>Location</b><span>' + html(D.loc) + '</span></div>' +
+    '<div class="phone-row"><b>Weather</b><span>' + html(D.weather) + '</span></div>' +
+    '<div class="phone-row"><b>Unread</b><span>' + D.emails.filter(function(e){return !e.read}).length + ' email, ' + D.notifs.length + ' alerts</span></div>' +
+    '<div class="phone-row"><b>Destination</b><span>' + html(D.nav || 'None') + '</span></div>';
+  gel('phoneInbox').innerHTML = '<h4>Email and notifications</h4>' +
+    D.emails.map(function(e, i) { return '<div class="phone-row"><span><b>' + html(e.from) + '</b><br>' + html(e.subj) + '<br><small>' + html(e.body) + '</small></span><span>' + (e.read ? 'read' : 'new') + '</span></div>'; }).join('') +
+    '<div class="phone-card"><h4>Notifications</h4>' + (D.notifs.length ? D.notifs.map(function(n) { return '<div class="phone-row"><span><b>' + html(n.app) + '</b><br>' + html((n.from ? n.from + ': ' : '') + n.text) + '</span><span>' + html(n.ago) + '</span></div>'; }).join('') : '<p>No demo notifications.</p>') + '</div>';
+  gel('phoneMap').innerHTML = '<h4>Maps and movement</h4>' +
+    '<p>Saved destination: ' + html(D.nav || 'None') + '</p>' +
+    '<div class="phone-row"><b>Nearby</b><span>Pharmacy, bus stop, office entrance</span></div>' +
+    '<div class="phone-row"><b>Camera guidance</b><span>Visible frame only for room-scale safety</span></div>' +
+    '<div class="phone-action-grid"><button class="phone-action" data-say="guide me to the exit">Guide exit</button><button class="phone-action" data-say="what obstacles are ahead">Obstacles</button></div>';
+  gel('phoneContacts').innerHTML = '<h4>Contacts</h4>' + D.contacts.map(function(c) { return '<div class="phone-row"><span><b>' + html(c.name) + '</b><br>' + html(c.ph) + (c.em ? '<br>' + html(c.em) : '') + '</span><span>demo</span></div>'; }).join('');
+  gel('phoneApps').innerHTML = '<h4>Simulated Android handoffs</h4>' +
+    '<div class="phone-row"><b>Calls</b><span>' + (D.calls.length ? html(D.calls[D.calls.length - 1].to) : 'None queued') + '</span></div>' +
+    '<div class="phone-row"><b>SMS</b><span>' + (D.sms.length ? html(D.sms[D.sms.length - 1].to) : 'None queued') + '</span></div>' +
+    '<div class="phone-row"><b>WhatsApp</b><span>' + (D.wa.length ? html(D.wa[D.wa.length - 1].to) : 'None queued') + '</span></div>' +
+    '<div class="phone-row"><b>Accessibility</b><span>Simulated here, real in APK</span></div>' +
+    '<div class="phone-action-grid"><button class="phone-action" data-say="call mom">Call Mom</button><button class="phone-action" data-say="send message to Maria saying I am on my way">Text Maria</button></div>';
+}
 
 // TTS
 function say(text) {
@@ -383,7 +517,7 @@ function handle(text) {
 function buildPrompt() {
   var t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   var d2 = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-  return 'You are Sentinel, a fluent English voice assistant for a blind person. Always answer in clear English, no matter the user IP country, browser locale, device language, or location. Speak naturally, calmly, and clearly. In this web build you can use the browser camera, microphone, voice, text input, demo phone data, and simulated handoffs. Full Android screen reading, tapping, scrolling, Back/Home, and text entry require the Android APK with Sentinel Vision Control enabled in Android Accessibility settings. Do not claim the browser can control other Android apps or secretly read Gmail, WhatsApp, or encrypted account data.\n\nVOICE STYLE:\n- Use proper, simple English only. Sound like a patient human guide, not a robot.\n- Keep replies short: one or two clear sentences.\n- Do not ramble, apologize repeatedly, or over-explain.\n- Give one useful next step, then wait.\n- If the user interrupts, answer the newest request.\n\nMOBILITY / BLIND NAVIGATION RULES:\n- If the user asks to guide them, get out, walk, avoid obstacles, find a door, move through a room, or go outside, treat it as immediate camera-based mobility.\n- Use ONLY the camera image for room-scale guidance. Do NOT use the city, weather, GPS, or an old destination for local movement.\n- Start with urgent hazards in the path: stairs, chairs, tables, doors, walls, glass, curbs, people, cars, holes, cables, or wet floor.\n- Give exact body guidance in plain English: Stop. Turn slightly left. Turn right about 30 degrees. Take two small steps forward. Keep the wall on your left.\n- If the image is unclear, say: Stop for a moment. Slowly pan the phone left, then right.\n- Never invent a route beyond what is visible. For blind safety, be conservative.\n\nPHONE ACTIONS:\n[ACT:call:name] [ACT:sms:name:msg] [ACT:wa:name:msg] [ACT:nav:place] [ACT:email:to:subj:body] [ACT:read:idx] [ACT:dismiss:idx]\nConfirm before executing phone actions. For screen-control commands in the web build, tell the user to install the APK and enable Sentinel Vision Control.\n\nDEVICE CONTEXT FOR PHONE TASKS ONLY:\nTime: ' + t + ' | ' + d2 + ' | Battery: ' + D.bat + '% | Approximate location: ' + D.loc + ' | ' + D.weather + '\n' + (D.nav ? 'Stored far destination: ' + D.nav + '\n' : '') + 'Contacts: ' + D.contacts.map(function(c){return c.name}).join(', ') + '\nUnread(' + D.emails.filter(function(e){return !e.read}).length + '): ' + D.emails.filter(function(e){return !e.read}).map(function(e){return e.from+': "'+e.subj+'"'}).join('; ') + '\nNotifications: ' + D.notifs.map(function(n){return '['+n.app+'] '+(n.from||'')+' '+n.text}).join('; ') + '\nCalendar: ' + D.cal.map(function(c){return c.t+' '+c.what}).join('; ') + '\nMode: ' + mode + '\n\n/no_think';
+  return 'You are Sentinel, a fluent English voice assistant for a blind person. Always answer in clear English, no matter the user IP country, browser locale, device language, or location. Speak naturally, calmly, and clearly. In this web build you can use the browser camera, microphone, voice, text input, a visible Android phone simulator, demo phone data, and simulated handoffs. Full Android screen reading, tapping, scrolling, Back/Home, and text entry require the Android APK with Sentinel Vision Control enabled in Android Accessibility settings. Do not claim the browser can control other Android apps or secretly read Gmail, WhatsApp, or encrypted account data.\n\nVOICE STYLE:\n- Use proper, simple English only. Sound like a patient human guide, not a robot.\n- Keep replies short: one or two clear sentences.\n- Do not ramble, apologize repeatedly, or over-explain.\n- Give one useful next step, then wait.\n- If the user interrupts, answer the newest request.\n\nMOBILITY / BLIND NAVIGATION RULES:\n- If the user asks to guide them, get out, walk, avoid obstacles, find a door, move through a room, or go outside, treat it as immediate camera-based mobility.\n- Use ONLY the camera image for room-scale guidance. Do NOT use the city, weather, GPS, or an old destination for local movement.\n- Start with urgent hazards in the path: stairs, chairs, tables, doors, walls, glass, curbs, people, cars, holes, cables, or wet floor.\n- Give exact body guidance in plain English: Stop. Turn slightly left. Turn right about 30 degrees. Take two small steps forward. Keep the wall on your left.\n- If the image is unclear, say: Stop for a moment. Slowly pan the phone left, then right.\n- Never invent a route beyond what is visible. For blind safety, be conservative.\n\nPHONE ACTIONS:\n[ACT:call:name] [ACT:sms:name:msg] [ACT:wa:name:msg] [ACT:nav:place] [ACT:email:to:subj:body] [ACT:read:idx] [ACT:dismiss:idx]\nConfirm before executing phone actions. Treat phone actions in the browser as simulator state updates. For real screen-control commands, tell the user to install the APK and enable Sentinel Vision Control.\n\nDEVICE CONTEXT FOR PHONE TASKS ONLY:\nTime: ' + t + ' | ' + d2 + ' | Battery: ' + D.bat + '% | Approximate location: ' + D.loc + ' | ' + D.weather + '\n' + (D.nav ? 'Stored far destination: ' + D.nav + '\n' : '') + 'Contacts: ' + D.contacts.map(function(c){return c.name}).join(', ') + '\nUnread(' + D.emails.filter(function(e){return !e.read}).length + '): ' + D.emails.filter(function(e){return !e.read}).map(function(e){return e.from+': "'+e.subj+'"'}).join('; ') + '\nNotifications: ' + D.notifs.map(function(n){return '['+n.app+'] '+(n.from||'')+' '+n.text}).join('; ') + '\nCalendar: ' + D.cal.map(function(c){return c.t+' '+c.what}).join('; ') + '\nMode: ' + mode + '\n\n/no_think';
 }
 
 function routeLocal(text) {
@@ -483,14 +617,15 @@ function parseAct(r) {
 
 function doAction(a) {
   switch (a.t) {
-    case 'call': D.calls.push({to:a.p[0],time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}); addMsg('sys','Calling '+a.p[0]+'...'); break;
-    case 'sms': D.sms.push({to:a.p[0],msg:a.p.slice(1).join(':')}); addMsg('sys','SMS to '+a.p[0]); break;
-    case 'wa': D.wa.push({to:a.p[0],msg:a.p.slice(1).join(':')}); addMsg('sys','WA to '+a.p[0]); break;
-    case 'nav': D.nav=a.p[0]; addMsg('sys','Navigating to '+a.p[0]); break;
+    case 'call': D.calls.push({to:a.p[0],time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}); setPhoneView('apps'); addMsg('sys','Calling '+a.p[0]+'...'); break;
+    case 'sms': D.sms.push({to:a.p[0],msg:a.p.slice(1).join(':')}); setPhoneView('apps'); addMsg('sys','SMS to '+a.p[0]); break;
+    case 'wa': D.wa.push({to:a.p[0],msg:a.p.slice(1).join(':')}); setPhoneView('apps'); addMsg('sys','WA to '+a.p[0]); break;
+    case 'nav': D.nav=a.p[0]; setPhoneView('map'); addMsg('sys','Navigating to '+a.p[0]); break;
     case 'email': addMsg('sys','Email to '+a.p[0]); break;
-    case 'read': var i=parseInt(a.p[0])-1; if(D.emails[i]) D.emails[i].read=true; break;
-    case 'dismiss': var i=parseInt(a.p[0])-1; if(D.notifs[i]) D.notifs.splice(i,1); break;
+    case 'read': var i=parseInt(a.p[0])-1; if(D.emails[i]) D.emails[i].read=true; setPhoneView('inbox'); break;
+    case 'dismiss': var i=parseInt(a.p[0])-1; if(D.notifs[i]) D.notifs.splice(i,1); setPhoneView('inbox'); break;
   }
+  renderPhone();
 }
 
 // SESSION
@@ -530,6 +665,9 @@ function boot() {
     audio: true
   }).then(function(stream) {
     cam.srcObject = stream;
+    phoneCam.srcObject = stream;
+    gel('phoneCameraFrame').classList.add('live');
+    gel('phoneHazard').textContent = 'Live camera mirrored into the Android phone simulator.';
     gel('cam-status').textContent = 'cam live';
     // Stop audio tracks - SpeechRecognition manages its own
     stream.getAudioTracks().forEach(function(t) { t.stop(); });
@@ -539,6 +677,9 @@ function boot() {
     // Try video only
     navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function(vs) {
       cam.srcObject = vs;
+      phoneCam.srcObject = vs;
+      gel('phoneCameraFrame').classList.add('live');
+      gel('phoneHazard').textContent = 'Live camera mirrored into the Android phone simulator.';
       gel('cam-status').textContent = 'cam live';
       // Try mic separately
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function(as) {
@@ -566,6 +707,7 @@ function finishBoot(camOk, micOk) {
   gel('tbMic').classList.add('on');
   gel('tbMic').innerHTML = '&#128308; On';
   gel('modeBadge').textContent = mode.toUpperCase();
+  renderPhone();
 
   if (recOk) setTimeout(startRec, 200);
 
@@ -626,6 +768,7 @@ bindBtn('tbMode', function() {
   mode = mode==='assistant' ? 'navigation' : 'assistant';
   gel('modeBadge').textContent = mode.toUpperCase();
   gel('modeBadge').style.background = mode==='navigation' ? '#d97706' : 'var(--accent)';
+  renderPhone();
   addMsg('sys', mode.toUpperCase()+' mode');
   say(mode+' mode activated.');
 });
@@ -644,6 +787,18 @@ function sendTxt() { var v=txt.value.trim(); if(!v)return; txt.value=''; stopRec
 gel('sendBtn').onclick = function(e) { e.preventDefault(); sendTxt(); };
 gel('sendBtn').ontouchstart = function(e) { e.preventDefault(); sendTxt(); };
 txt.addEventListener('keydown', function(e) { if(e.key==='Enter'){e.preventDefault();sendTxt();} });
+
+Array.prototype.forEach.call(document.querySelectorAll('.phone-tab'), function(el) {
+  el.addEventListener('click', function() { setPhoneView(el.getAttribute('data-view')); });
+});
+document.addEventListener('click', function(e) {
+  var action = e.target && e.target.closest && e.target.closest('.phone-action');
+  if (!action) return;
+  var command = action.getAttribute('data-say');
+  if (command) handle(command);
+});
+setInterval(renderPhone, 15000);
+renderPhone();
 
 // VISIBILITY
 document.addEventListener('visibilitychange', function() {
