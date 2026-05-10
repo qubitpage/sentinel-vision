@@ -44,6 +44,6 @@ done
 adb -s emulator-5554 shell settings put system screen_off_timeout 2147483647 || true
 adb -s emulator-5554 shell svc power stayon true || true
 adb -s emulator-5554 shell input keyevent 82 || true
-adb -s emulator-5554 shell am start -a android.intent.action.VIEW -d https://amdvision.qubitpage.com/ || true
+adb -s emulator-5554 shell am start -a android.intent.action.VIEW -d 'https://amdvision.qubitpage.com/?android_guest=1' || true
 
 wait -n

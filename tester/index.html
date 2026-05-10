@@ -15,6 +15,8 @@
 
     #app { display: none; flex-direction: column; height: 100dvh; height: 100vh; }
     #app.active { display: flex; }
+    body.android-guest #content { grid-template-columns: minmax(180px, 38%) minmax(260px, 1fr); }
+    body.android-guest #phone-col { display: none; }
     #topbar { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--border); flex-shrink: 0; min-height: 40px; }
     #topbar .title { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0.5px; }
     #topbar .status { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
@@ -226,6 +228,8 @@ if (KEY) { try { localStorage.setItem('sentinel_akash_key', KEY); } catch(e) {} 
 var MDL = 'Qwen/Qwen3.6-35B-A3B';
 var APP_BUILD = 'web-android-phone-simulator-2026-05-10';
 var WEB_CONTROL_NOTE = 'In this web Android phone simulator I can use camera, microphone, voice, and simulated phone data. Real Android screen control still needs the APK: install it, open setup, enable Sentinel Vision Control in Android Accessibility settings, then say the command again.';
+var IS_ANDROID_GUEST = new URLSearchParams(location.search).get('android_guest') === '1';
+if (IS_ANDROID_GUEST) document.body.classList.add('android-guest');
 
 var D = {
   contacts: [
