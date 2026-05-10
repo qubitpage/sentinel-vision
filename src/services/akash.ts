@@ -48,6 +48,17 @@ export async function analyzeFrame(
   callbacks?: AkashStreamCallbacks,
   signal?: AbortSignal
 ): Promise<string> {
+  const text = await analyzeFrameNonStreaming(imageBase64, userQuery, signal);
+  callbacks?.onComplete(text);
+  return text;
+}
+
+export async function analyzeFrameStreaming(
+  imageBase64: string,
+  userQuery?: string,
+  callbacks?: AkashStreamCallbacks,
+  signal?: AbortSignal
+): Promise<string> {
   const userContent: any[] = [
     {
       type: "image_url",

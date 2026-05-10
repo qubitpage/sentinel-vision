@@ -73,11 +73,12 @@ const CONNECTOR_STEPS: Record<string, ConnectorKey> = {
 
 type Props = {
   onComplete: (settings: AppSettings, consents: ConnectorConsentMap) => void;
+  onCancel?: () => void;
   initialSettings?: AppSettings;
   initialConsents?: ConnectorConsentMap | null;
 };
 
-export default function SetupWizard({ onComplete, initialSettings, initialConsents }: Props) {
+export default function SetupWizard({ onComplete, onCancel, initialSettings, initialConsents }: Props) {
   const [stepIndex, setStepIndex] = useState(0);
   const step = STEP_ORDER[stepIndex];
   const [settings, setSettings] = useState<AppSettings>(initialSettings || DEFAULT_SETTINGS);
@@ -322,7 +323,14 @@ export default function SetupWizard({ onComplete, initialSettings, initialConsen
   return (
     <View style={styles.container} accessible accessibilityLabel="Sentinel Vision guided setup">
       <View style={styles.header}>
-        <Text style={styles.brand}>SENTINEL VISION</Text>
+        <View style={styles.headerRow}>
+          <Text style={styles.brand}>SENTINEL VISION</Text>
+          {onCancel ? (
+            <TouchableOpacity style={styles.closeBtn} onPress={onCancel} accessibilityLabel="Back to Sentinel Vision" accessibilityRole="button">
+              <Text style={styles.closeBtnText}>Back to app</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
         <Text style={styles.progress}>
           Step {stepIndex + 1} of {totalSteps}
         </Text>
@@ -334,8 +342,8 @@ export default function SetupWizard({ onComplete, initialSettings, initialConsen
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
         {step === "welcome" && (
           <StepShell
-            title="Setup Dashboard"
-            subtitle="Configure and test the model, camera, voice, phone, messaging, email, maps, and Android control before using the assistant."
+            title="Sentinel Vision Setup"
+            subtitle="Add your Akash model key, allow camera and voice, and enable Android screen control so Sentinel can guide, read, call, message, and operate visible apps safely."
             statusLabel={null}
           >
             <View style={styles.quickGrid}>
@@ -363,7 +371,7 @@ export default function SetupWizard({ onComplete, initialSettings, initialConsen
                 </TouchableOpacity>
               ))}
             </View>
-            <Text style={styles.note}>Start with Model API, then test each connector you plan to use on this phone.</Text>
+            <Text style={styles.note}>Start with Model API and Camera. Email, WhatsApp, and other app work uses the apps already configured on this phone plus Accessibility screen control.</Text>
           </StepShell>
         )}
 
@@ -477,49 +485,17 @@ export default function SetupWizard({ onComplete, initialSettings, initialConsen
 
         {step === "email" && (
           <StepShell
-            title="Email Service"
-            subtitle="Configure SMTP and IMAP for Gmail, Outlook, Yahoo, or a private domain. Use an app password where your provider requires it."
+            title="Email App"
+            subtitle="Sentinel uses the email app already configured on this phone. Enable Accessibility screen control so it can open Gmail or your mail app, read visible inbox text, and help compose drafts."
             statusLabel={statusBadge(stepStatus)}
           >
-            <View style={styles.presetRow}>
-              {(["gmail", "outlook", "yahoo", "private"] as const).map((provider) => (
-                <TouchableOpacity
-                  key={provider}
-                  style={[styles.presetButton, settings.email.provider === provider && styles.presetButtonActive]}
-                  onPress={() => applyEmailPreset(provider)}
-                  disabled={busy}
-                  accessibilityLabel={`Use ${provider} email settings`}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.presetButtonText}>{provider.toUpperCase()}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            <Field label="Email address" value={settings.email.address} onChange={(v) => setSettings({ ...settings, email: { ...settings.email, address: v, smtpUsername: v, imapUsername: v } })} autoCapitalize="none" />
-            <Field label="Display name" value={settings.email.displayName} onChange={(v) => setSettings({ ...settings, email: { ...settings.email, displayName: v } })} />
-            <View style={styles.mailSection}>
-              <Text style={styles.mailSectionTitle}>SMTP outgoing</Text>
-              <Field label="SMTP host" value={settings.email.smtpHost} onChange={(v) => setSettings({ ...settings, email: { ...settings.email, smtpHost: v } })} autoCapitalize="none" />
-              <Field label="SMTP port" value={settings.email.smtpPort} onChange={(v) => setSettings({ ...settings, email: { ...settings.email, smtpPort: v } })} autoCapitalize="none" />
-              <Field label="SMTP username" value={settings.email.smtpUsername} onChange={(v) => setSettings({ ...settings, email: { ...settings.email, smtpUsername: v } })} autoCapitalize="none" />
-              <Field label="SMTP password / app password" value={settings.email.smtpPassword} onChange={(v) => setSettings({ ...settings, email: { ...settings.email, smtpPassword: v } })} autoCapitalize="none" secureTextEntry />
-              <Toggle label="SMTP SSL/TLS" value={settings.email.smtpSecure} onPress={() => setSettings({ ...settings, email: { ...settings.email, smtpSecure: !settings.email.smtpSecure } })} />
-            </View>
-            <View style={styles.mailSection}>
-              <Text style={styles.mailSectionTitle}>IMAP inbox</Text>
-              <Field label="IMAP host" value={settings.email.imapHost} onChange={(v) => setSettings({ ...settings, email: { ...settings.email, imapHost: v } })} autoCapitalize="none" />
-              <Field label="IMAP port" value={settings.email.imapPort} onChange={(v) => setSettings({ ...settings, email: { ...settings.email, imapPort: v } })} autoCapitalize="none" />
-              <Field label="IMAP username" value={settings.email.imapUsername} onChange={(v) => setSettings({ ...settings, email: { ...settings.email, imapUsername: v } })} autoCapitalize="none" />
-              <Field label="IMAP password / app password" value={settings.email.imapPassword} onChange={(v) => setSettings({ ...settings, email: { ...settings.email, imapPassword: v } })} autoCapitalize="none" secureTextEntry />
-              <Toggle label="IMAP SSL/TLS" value={settings.email.imapSecure} onPress={() => setSettings({ ...settings, email: { ...settings.email, imapSecure: !settings.email.imapSecure } })} />
-            </View>
             <View style={styles.row}>
-              <PrimaryButton label={busy ? "Testing..." : "Test email service"} onPress={handleEmailTest} disabled={busy} />
+              <PrimaryButton label="Allow email app control" onPress={() => handleHandoff("email", "email", "googlegmail://")} disabled={busy} />
               <TouchableOpacity style={styles.skipBtn} onPress={() => handleSkip("email")} disabled={busy} accessibilityLabel="Skip email setup">
                 <Text style={styles.skipBtnText}>Skip</Text>
               </TouchableOpacity>
             </View>
-            {emailTestMessage ? <Text style={styles.testMessage}>{emailTestMessage}</Text> : null}
+            <Text style={styles.note}>No SMTP, IMAP, or extra email password is required. The app opens Gmail/mail and reads what is visible when Sentinel Vision Control is enabled.</Text>
           </StepShell>
         )}
 
@@ -721,7 +697,10 @@ function statusColor(status: StepStatus | undefined) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#020617" },
   header: { paddingTop: 56, paddingHorizontal: 22, paddingBottom: 12 },
+  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   brand: { color: "#67e8f9", fontSize: 14, fontWeight: "900", letterSpacing: 2 },
+  closeBtn: { borderColor: "#334155", borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: "rgba(15,23,42,0.95)" },
+  closeBtnText: { color: "#e2e8f0", fontSize: 12, fontWeight: "800" },
   progress: { color: "#94a3b8", fontSize: 12, marginTop: 4 },
   progressBar: { height: 4, backgroundColor: "#1e293b", borderRadius: 2, marginTop: 8, overflow: "hidden" },
   progressFill: { height: 4, backgroundColor: "#22d3ee" },

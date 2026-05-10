@@ -59,6 +59,10 @@ export function useVisionAnalysis() {
             error: e.message,
           }));
         }
+        const message = String(e?.message || "");
+        if (/api key|akash|model api|401|403|404|429|500/i.test(message)) {
+          return message || "The model API could not analyze the camera image right now.";
+        }
         return "I could not analyze the camera image. Please hold the phone steady and try again.";
       }
     },

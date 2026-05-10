@@ -17,7 +17,7 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: numbe
   }
 }
 
-const ROUTER_SYSTEM_PROMPT = `You are the voice AI assistant for a blind person's phone. You interpret their voice commands and decide what action to take.
+const ROUTER_SYSTEM_PROMPT = `You are Sentinel's orchestrator agent for a blind person's Android phone. You interpret voice commands, choose tools, preserve contact names exactly, and route requests safely.
 
 Available actions (respond with ONLY a JSON object):
 - navigate: Continue camera-based navigation (default when walking/moving)
@@ -50,6 +50,7 @@ RULES:
 - If the user asks for a far destination like "navigate to the pharmacy", use "directions".
 - For SMS/WhatsApp/email: preserve the exact contact words the user said; the app will fuzzy-match and confirm. If message content is unclear, leave message/body empty.
 - For email inbox commands such as "read my last email", "what are my emails", or "check inbox", use email_read. Do not pretend inbox content is available.
+- For Gmail or installed mail app requests, use email_read or email_send. The app opens the configured mail app and uses Accessibility to read visible content; do not request SMTP, IMAP, passwords, or account auth.
 - For "reply to that email", "answer that email", or "respond to it", use email_send with empty to/body if the current thread is not known.
 - Parse natural language: "call my mom" → call, "text John I'm running late" → sms, "read my emails" → email_read
 - "what time is it" → time, "how's my battery" → battery, "open spotify" → open_app
@@ -62,17 +63,13 @@ export async function routeCommand(
   recentContext?: string
 ): Promise<AgentAction> {
   const localAction = localFallbackRoute(voiceText);
-  if (localAction.confidence >= 0.78) {
-    return localAction;
-  }
-
   const userMessage = recentContext
     ? `Context: ${recentContext}\n\nUser said: "${voiceText}"`
     : `User said: "${voiceText}"`;
 
   const cfg = llmConfig();
   if (!cfg.key.trim()) {
-    return localFallbackRoute(voiceText);
+    return localAction;
   }
   const payload = {
     model: cfg.model,

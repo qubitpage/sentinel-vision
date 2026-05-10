@@ -3,7 +3,7 @@ import * as MailComposer from "expo-mail-composer";
 import { findContact, normalizeSpokenEmailAddress } from "./contacts";
 import { ensureConnectorConsent } from "./connectorConsent";
 import { getAppSettings } from "./appSettings";
-import { fetchLatestEmailHeaders } from "./emailConnector";
+import { executeAccessibilityRequest, getAccessibilityStatus } from "./accessibility";
 
 function llmConfig() {
   const s = getAppSettings();
@@ -31,32 +31,22 @@ async function openMailApp(): Promise<boolean> {
   return false;
 }
 
-/**
- * Inbox reading is intentionally blocked until an OAuth provider connector is configured.
- */
 export async function readEmails(params: Record<string, string>): Promise<string> {
   if (!(await ensureConnectorConsent("email"))) {
     return "I need your consent before I can use email.";
   }
 
-  const count = Number(params.count || "3");
   const filter = params.filter || "latest";
-  const settings = getAppSettings();
+  const opened = await openMailApp();
+  if (!opened) return "I could not open Gmail or the mail app on this phone.";
 
-  if (settings.email.lastTestResult === "ok") {
-    try {
-      const summaries = await fetchLatestEmailHeaders(settings.email, Number.isFinite(count) ? count : 3);
-      if (summaries.length === 0) return "Your inbox is connected, but I did not find any messages to read.";
-      return `Latest ${summaries.length} ${filter} emails: ${summaries.join(". ")}.`;
-    } catch (error: any) {
-      return `Your email connector is configured, but IMAP reading failed: ${error?.message || "unknown error"}.`;
-    }
+  const status = await getAccessibilityStatus();
+  if (!status.enabled) {
+    return `I opened your email app. To read real ${filter} email, enable Sentinel Vision Control in Android Accessibility settings, then say read my email again.`;
   }
 
-  const opened = await openMailApp();
-  return opened
-    ? `I opened your mail app. Configure and test SMTP and IMAP in settings before I read real ${filter} inbox messages in the background.`
-    : `Configure and test SMTP and IMAP in settings before I read real ${filter} inbox messages in the background. I could not open a mail app on this device.`;
+  await new Promise((resolve) => setTimeout(resolve, 1300));
+  return await executeAccessibilityRequest("read screen");
 }
 
 /**

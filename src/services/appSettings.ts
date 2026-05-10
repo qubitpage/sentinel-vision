@@ -40,8 +40,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   apiKey: "",
   apiUrl: "https://api.akashml.com/v1/chat/completions",
   visionModel: "Qwen/Qwen3.6-35B-A3B",
-  textModel: "deepseek-ai/DeepSeek-V4-Flash",
-  routerModel: "deepseek-ai/DeepSeek-V4-Flash",
+  textModel: "Qwen/Qwen3.6-35B-A3B",
+  routerModel: "Qwen/Qwen3.6-35B-A3B",
   email: {
     provider: "gmail",
     address: "",

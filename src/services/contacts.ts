@@ -59,10 +59,14 @@ export function normalizeSpokenEmailAddress(input: string): string {
 }
 
 function normalizeText(input: string): string {
-  return input
+  const foldedLetters = input.replace(/\b([a-zA-Z])(?:\s+([a-zA-Z])){2,}\b/g, (match) => match.replace(/\s+/g, ""));
+  return foldedLetters
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
+    .replace(/violetta/g, "violeta")
+    .replace(/jhon/g, "john")
+    .replace(/steven/g, "stephen")
     .replace(/&/g, " and ")
     .replace(/[^a-z0-9@.+\s-]/g, " ")
     .replace(/\b(my|the|a|an|please|to|for|contact|person|number|phone|email|mail|text|sms|message|whatsapp|call|send|with|called|named)\b/g, " ")
@@ -73,6 +77,9 @@ function normalizeText(input: string): string {
 function looseText(input: string): string {
   return normalizeText(input)
     .replace(/([a-z])\1+/g, "$1")
+    .replace(/tt/g, "t")
+    .replace(/ll/g, "l")
+    .replace(/nn/g, "n")
     .replace(/ph/g, "f")
     .replace(/ck/g, "k")
     .replace(/q/g, "k")
@@ -127,6 +134,7 @@ function scoreContact(query: string, contact: Contacts.Contact): ContactCandidat
     else if (valueNorm.startsWith(queryNorm) || valueLoose.startsWith(queryLoose)) score = 0.92;
     else if (queryNorm.includes(valueNorm) || valueNorm.includes(queryNorm)) score = 0.84;
     else if (queryTokens.some((token) => valueTokens.includes(token))) score = 0.78;
+    else if (queryTokens.some((token) => valueTokens.some((valueToken) => similarity(token, valueToken) >= 0.82))) score = 0.74;
     else score = Math.max(similarity(queryNorm, valueNorm), similarity(queryLoose, valueLoose));
 
     if (email && (spokenEmail === email.toLowerCase() || spokenEmail === email.split("@")[0].toLowerCase())) {

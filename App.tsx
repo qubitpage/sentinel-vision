@@ -67,6 +67,7 @@ export default function App() {
   const spokenTextRef = useRef("");
   const [connectorConsents, setConnectorConsents] = useState<ConnectorConsentMap | null>(null);
   const [lastHeardText, setLastHeardText] = useState("");
+  const [cameraReady, setCameraReady] = useState(false);
 
 
   const { isAnalyzing, lastDescription, error: visionError, analyze, cancel } =
@@ -162,7 +163,7 @@ export default function App() {
   );
 
   const captureFrame = useCallback(async (): Promise<string | null> => {
-    if (!cameraRef.current || !permission?.granted || mode === "paused") return null;
+    if (!cameraRef.current || !permission?.granted || mode === "paused" || !cameraReady) return null;
     try {
       const photo = await cameraRef.current.takePictureAsync({
         base64: true,
@@ -178,7 +179,7 @@ export default function App() {
       console.log("Capture error:", e);
     }
     return null;
-  }, [mode, permission?.granted]);
+  }, [cameraReady, mode, permission?.granted]);
 
   const isCameraCommand = useCallback((text: string) => {
     return /guide|which way|next|continue|walk|move|room|get out|go out|outside|exit|door|obstacle|avoid|stairs|step|left|right|ahead|forward|back|cross|path|safe|unsafe|chair|table|wall|floor|hallway|corridor|turn|look|describe|read|sign|text|find|where is|what do you see|around/i.test(text);
@@ -356,6 +357,7 @@ export default function App() {
     return (
       <SetupWizard
         onComplete={handleWizardComplete}
+        onCancel={setupComplete ? () => setShowWizard(false) : undefined}
         initialSettings={settings}
         initialConsents={connectorConsents}
       />
@@ -389,6 +391,7 @@ export default function App() {
         style={StyleSheet.absoluteFill}
         facing="back"
         active={mode !== "paused"}
+        onCameraReady={() => setCameraReady(true)}
       />
 
       <View pointerEvents="none" style={styles.hudLayer}>
